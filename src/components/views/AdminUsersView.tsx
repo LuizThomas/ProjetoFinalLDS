@@ -260,7 +260,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
       {/* Header + Segmented Section Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
             Aprovação e Gestão de Usuários
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -269,20 +269,20 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
         </div>
 
         {/* Sub-view Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md rounded-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs self-start lg:self-auto w-full sm:w-auto">
+        <div className="flex items-center gap-1 p-1 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm self-start lg:self-auto w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setSectionTab('professores')}
-            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-300 cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 min-h-[38px] ${
+            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-300 ease-out cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 min-h-[38px] ${
               sectionTab === 'professores'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <GraduationCap className="w-4 h-4 shrink-0" />
             <span>Solicitações de Professores</span>
             {pendingProfessorsCount > 0 && (
-              <span className="px-1.5 py-0.5 text-[10px] font-bold tabular-nums bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 rounded">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono tabular-nums bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 rounded">
                 {pendingProfessorsCount}
               </span>
             )}
@@ -291,14 +291,14 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           <button
             type="button"
             onClick={() => setSectionTab('geral')}
-            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-300 cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 min-h-[38px] ${
+            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-300 ease-out cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 min-h-[38px] ${
               sectionTab === 'geral'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Users className="w-4 h-4 shrink-0" />
-            <span>Base de Usuários ({usuarios.length})</span>
+            <span>Base de Usuários (<span className="font-mono tabular-nums">{usuarios.length}</span>)</span>
           </button>
         </div>
       </div>
@@ -329,17 +329,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <button
               type="button"
               onClick={() => setProfFilter('PENDENTE')}
-              className={`text-left p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+              className={`text-left p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
                 profFilter === 'PENDENTE'
-                  ? 'bg-amber-50/85 dark:bg-amber-950/55 border-amber-300 dark:border-amber-700'
-                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-amber-200 dark:hover:border-amber-800'
+                  ? 'bg-amber-50/85 dark:bg-amber-950/55 border-amber-300 dark:border-amber-500/60'
+                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-amber-200 dark:hover:border-amber-500/40'
               }`}
             >
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span>Pendentes</span>
                 <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               </div>
-              <p className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums">
+              <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums">
                 {pendingProfessorsCount}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -350,17 +350,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <button
               type="button"
               onClick={() => setProfFilter('ATIVO')}
-              className={`text-left p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+              className={`text-left p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
                 profFilter === 'ATIVO'
-                  ? 'bg-emerald-50/85 dark:bg-emerald-950/55 border-emerald-300 dark:border-emerald-700'
-                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-200 dark:hover:border-emerald-800'
+                  ? 'bg-emerald-50/85 dark:bg-emerald-950/55 border-emerald-300 dark:border-emerald-500/60'
+                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-emerald-200 dark:hover:border-emerald-500/40'
               }`}
             >
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span>Aprovados</span>
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
+              <p className="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
                 {approvedProfessorsCount}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -371,17 +371,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <button
               type="button"
               onClick={() => setProfFilter('RECUSADO')}
-              className={`text-left p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+              className={`text-left p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
                 profFilter === 'RECUSADO'
-                  ? 'bg-red-50/85 dark:bg-red-950/55 border-red-300 dark:border-red-700'
-                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-red-200 dark:hover:border-red-800'
+                  ? 'bg-red-50/85 dark:bg-red-950/55 border-red-300 dark:border-red-500/60'
+                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-red-200 dark:hover:border-red-500/40'
               }`}
             >
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span>Rejeitados</span>
                 <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
               </div>
-              <p className="text-2xl font-bold text-red-700 dark:text-red-400 mt-1.5 tabular-nums">
+              <p className="text-2xl font-bold font-mono text-red-700 dark:text-red-400 mt-1.5 tabular-nums">
                 {rejectedProfessorsCount}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -392,17 +392,17 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <button
               type="button"
               onClick={() => setProfFilter('TODOS')}
-              className={`text-left p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+              className={`text-left p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
                 profFilter === 'TODOS'
-                  ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-400 dark:border-slate-600'
-                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300'
+                  ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-400 dark:border-slate-500'
+                  : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
               }`}
             >
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span>Total Docentes</span>
                 <GraduationCap className="w-4 h-4 text-slate-600 dark:text-slate-400" />
               </div>
-              <p className="text-2xl font-bold text-slate-900 dark:text-slate-50 mt-1.5 tabular-nums">
+              <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-50 mt-1.5 tabular-nums">
                 {allProfessors.length}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -412,7 +412,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           </div>
 
           {/* Filter & Search Toolbar */}
-          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/25 p-3 sm:p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
             <div className="flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/80 rounded-xl overflow-x-auto">
               {(
                 [
@@ -444,7 +444,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 value={profSearch}
                 onChange={(e) => setProfSearch(e.target.value)}
                 placeholder="Buscar professor ou área..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-600 text-slate-800 dark:text-slate-100 min-h-[38px]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-slate-800 dark:text-slate-100 transition-all min-h-[38px]"
               />
             </div>
           </div>
@@ -452,12 +452,12 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           {/* Mobile Cards (< md) */}
           <div className="md:hidden space-y-3">
             {isRefreshing && filteredProfessors.length === 0 ? (
-              <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-8 text-center text-slate-500 dark:text-slate-400 text-xs flex flex-col items-center gap-2">
+              <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-lg p-8 text-center text-slate-500 dark:text-slate-400 text-xs flex flex-col items-center gap-2">
                 <Loader2 className="w-6 h-6 animate-spin text-emerald-600 dark:text-emerald-400" />
                 <span>Carregando solicitações de professores...</span>
               </div>
             ) : filteredProfessors.length === 0 ? (
-              <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-slate-500 dark:text-slate-400">
+              <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 text-center text-slate-500 dark:text-slate-400">
                 <GraduationCap className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                 <p className="font-semibold text-slate-700 dark:text-slate-200 text-sm">
                   Nenhuma solicitação encontrada
@@ -474,7 +474,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 return (
                   <div
                     key={`m-prof-${prof.id_usuario}`}
-                    className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md transition-all duration-300 p-4 space-y-3"
+                    className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 hover:shadow-xl transition-all duration-300 p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -549,10 +549,10 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           </div>
 
           {/* Desktop Table (>= md) */}
-          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="px-5 py-3.5">Professor</th>
                     <th className="px-5 py-3.5">Área / Disciplinas</th>
@@ -561,7 +561,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <th className="px-5 py-3.5 text-right">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                   {filteredProfessors.length === 0 ? (
                     <tr>
                       <td
@@ -653,7 +653,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
       {/* SECTION 2: GENERAL USERS DIRECTORY */}
       {sectionTab === 'geral' && (
         <div className="space-y-4">
-          <div className="p-3.5 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2.5">
+          <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Somente <strong>professores</strong> passam pela fila de aprovação administrativa.{' '}
@@ -662,7 +662,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             </p>
           </div>
 
-          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
+          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/25 p-3 sm:p-4 flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
             <div className="relative flex-1 sm:max-w-xs">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -670,7 +670,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                 value={generalSearch}
                 onChange={(e) => setGeneralSearch(e.target.value)}
                 placeholder="Buscar por nome, e-mail ou matrícula..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-600 text-slate-800 dark:text-slate-100 min-h-[38px]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-slate-800 dark:text-slate-100 transition-all min-h-[38px]"
               />
             </div>
 
@@ -678,7 +678,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <select
                 value={generalRoleFilter}
                 onChange={(e) => setGeneralRoleFilter(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 font-medium text-slate-700 dark:text-slate-200 cursor-pointer min-h-[38px]"
+                className="px-3 py-2 text-xs rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer min-h-[38px]"
               >
                 <option value="TODOS">Todos os perfis</option>
                 <option value="PARTICIPANTE">Alunos / Participantes</option>
@@ -689,7 +689,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               <select
                 value={generalStatusFilter}
                 onChange={(e) => setGeneralStatusFilter(e.target.value as any)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 font-medium text-slate-700 dark:text-slate-200 cursor-pointer min-h-[38px]"
+                className="px-3 py-2 text-xs rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer min-h-[38px]"
               >
                 <option value="TODOS">Todos os status</option>
                 <option value="ATIVO">Ativos</option>
@@ -708,7 +708,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
               return (
                 <div
                   key={`m-gen-user-${user.id_usuario}`}
-                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md transition-all duration-300 p-4 space-y-3"
+                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 hover:shadow-xl transition-all duration-300 p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -806,10 +806,10 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="px-5 py-3.5">Usuário</th>
                     <th className="px-5 py-3.5">Perfil de Acesso</th>
@@ -819,7 +819,7 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
                     <th className="px-5 py-3.5 text-right">Governança</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                   {filteredGeneralUsers.map((user) => {
                     const status = user.status_conta || 'ATIVO';
                     const isSelf = currentUserId !== undefined && user.id_usuario === currentUserId;
@@ -924,28 +924,28 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
       {/* MODAL: PROFESSOR DETAILS & APPROVAL / REJECTION */}
       {selectedProfessor && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl p-6 sm:p-8 space-y-5 my-auto iv-modal-in">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-950/30 dark:shadow-black/75 p-6 sm:p-8 space-y-5 my-auto iv-modal-in">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
                   Avaliação de Solicitação Docente
                 </p>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">
+                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
                   {selectedProfessor.nome}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedProfessor(null)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
                 aria-label="Fechar detalhes"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 text-xs">
+            <div className="bg-slate-50/80 dark:bg-slate-800/70 rounded-2xl border border-slate-200/80 dark:border-white/10 p-4 space-y-3 text-xs">
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                 <span className="text-slate-500 dark:text-slate-400">E-mail:</span>
@@ -1062,28 +1062,28 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
 
       {/* MODAL: CONFIRM USER ROLE CHANGE */}
       {pendingRoleChange && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl p-6 space-y-4 my-auto iv-modal-in">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-950/30 dark:shadow-black/75 p-6 space-y-4 my-auto iv-modal-in">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   Alteração de Perfil de Acesso
                 </p>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50 mt-0.5">
+                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50 tracking-tight mt-0.5">
                   Confirmar mudança de perfil?
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingRoleChange(null)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
                 aria-label="Cancelar alteração de perfil"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-white/10 text-xs space-y-1.5">
               <p className="text-slate-700 dark:text-slate-200">
                 Usuário: <strong>{pendingRoleChange.user.nome}</strong>
               </p>

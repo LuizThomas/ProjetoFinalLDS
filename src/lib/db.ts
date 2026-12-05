@@ -154,6 +154,8 @@ export interface InMemoryAttendance {
 export interface InMemoryCertificate {
   id_certificado: number;
   id_frequencia: number;
+  id_usuario?: number | null;
+  id_evento?: number | null;
   codigo_validacao: string;
   data_emissao: string;
   status_aprovacao: 'PENDENTE' | 'APROVADO' | 'RECUSADO';
@@ -536,6 +538,8 @@ export const inMemoryCertificates: InMemoryCertificate[] = isDemoModeEnabled()
       {
         id_certificado: 1,
         id_frequencia: 101,
+        id_usuario: 1,
+        id_evento: 8,
         codigo_validacao: 'IFCE-SC23-9F8A-7C21-BD3E-88A1',
         data_emissao: '2023-05-12T17:00:00Z',
         status_aprovacao: 'APROVADO',

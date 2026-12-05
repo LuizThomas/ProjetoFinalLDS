@@ -197,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl p-4 flex flex-col justify-between shadow-2xl transition-all duration-300 ease-out lg:static lg:z-auto lg:shadow-none lg:border-r lg:border-slate-200/80 dark:lg:border-slate-800/80 lg:min-h-[calc(100vh-65px)] ${
+        className={`fixed inset-y-0 left-0 z-50 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-4 flex flex-col justify-between shadow-2xl shadow-slate-950/20 dark:shadow-black/50 transition-all duration-300 ease-out lg:static lg:z-auto lg:shadow-none lg:border-r lg:border-slate-200/80 dark:lg:border-white/10 lg:min-h-[calc(100vh-65px)] ${
           isCollapsedDesktop ? 'lg:w-20' : 'lg:w-64'
         } ${
           isOpenMobile
@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div>
           {/* Mobile Drawer Header */}
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 lg:hidden">
-            <Logo size="sm" />
+            <Logo size="sm" showText={false} />
             <button
               type="button"
               onClick={onCloseMobile}
@@ -266,18 +266,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         title={isCollapsedDesktop ? item.label : undefined}
                         className={`relative w-full flex items-center ${
                           isCollapsedDesktop ? 'lg:justify-center' : 'justify-between'
-                        } px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 cursor-pointer min-h-[42px] whitespace-nowrap ${
+                        } px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ease-out cursor-pointer min-h-[42px] whitespace-nowrap group ${
                           isActive
-                            ? 'bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-semibold shadow-xs border border-emerald-200/60 dark:border-emerald-800/60'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70 hover:translate-x-0.5 border border-transparent'
+                            ? 'bg-emerald-500/12 dark:bg-emerald-400/12 text-emerald-800 dark:text-emerald-200 font-semibold border border-emerald-500/25 dark:border-emerald-400/25 shadow-sm shadow-emerald-950/5 dark:shadow-black/20'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:translate-x-0.5 border border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Icon
-                            className={`w-5 h-5 shrink-0 ${
+                            className={`w-5 h-5 shrink-0 transition-all duration-300 ${
                               isActive
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-slate-400 dark:text-slate-500'
+                                ? 'text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                                : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
                             }`}
                           />
                           {!isCollapsedDesktop && (
@@ -287,7 +287,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {!isCollapsedDesktop &&
                           item.badge !== undefined &&
                           item.badge > 0 && (
-                            <span className="ml-2 px-2 py-0.5 text-xs font-bold tabular-nums bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 rounded-md shrink-0">
+                            <span className="ml-2 px-2 py-0.5 text-xs font-mono font-bold tabular-nums bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-700/50 rounded-md shrink-0">
                               {item.badge}
                             </span>
                           )}
@@ -302,10 +302,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Institutional Footer Note */}
         {!isCollapsedDesktop ? (
-          <div className="p-3 bg-slate-50/80 dark:bg-slate-800/60 backdrop-blur-md rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-300 mt-6 shadow-xs">
+          <div className="p-3.5 bg-slate-50/80 dark:bg-white/[0.04] backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card text-xs text-slate-700 dark:text-slate-300 mt-6">
             <div className="flex items-center gap-2 mb-1">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span className="font-bold text-xs text-slate-900 dark:text-slate-100">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="font-display font-bold text-xs text-slate-900 dark:text-slate-100">
                 IFCE Campus Cedro
               </span>
             </div>

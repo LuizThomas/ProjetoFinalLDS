@@ -26,7 +26,7 @@ export const AdminCertificatesView: React.FC<AdminCertificatesViewProps> = ({
   return (
     <div className="space-y-5 sm:space-y-6 iv-fade-up">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+        <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
           Homologação de Certificados
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -42,9 +42,9 @@ export const AdminCertificatesView: React.FC<AdminCertificatesViewProps> = ({
       )}
 
       {solicitacoes.length === 0 ? (
-        <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 shadow-sm p-8 sm:p-12 text-center">
+        <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 sm:p-12 text-center">
           <Award className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-          <h3 className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
+          <h3 className="font-display text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
             Nenhuma solicitação de certificado
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
@@ -60,7 +60,7 @@ export const AdminCertificatesView: React.FC<AdminCertificatesViewProps> = ({
               return (
                 <div
                   key={`m-sol-cert-${item.id_certificado}-${index}`}
-                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md transition-all duration-300 p-4 space-y-3"
+                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/25 hover:shadow-xl transition-all duration-300 p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -114,10 +114,10 @@ export const AdminCertificatesView: React.FC<AdminCertificatesViewProps> = ({
           </div>
 
           {/* Desktop View */}
-          <div className="hidden sm:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+          <div className="hidden sm:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="px-6 py-4">Evento</th>
                     <th className="px-6 py-4">Organizador</th>
@@ -125,7 +125,7 @@ export const AdminCertificatesView: React.FC<AdminCertificatesViewProps> = ({
                     <th className="px-6 py-4 text-center">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                   {solicitacoes.map((item, index) => {
                     const isModerated = item.status_moderacao !== 'PENDENTE';
                     return (

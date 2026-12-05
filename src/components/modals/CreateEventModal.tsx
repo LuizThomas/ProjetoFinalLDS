@@ -137,15 +137,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl shadow-2xl iv-modal-in my-auto">
-        <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100/80 dark:border-slate-800/80 bg-emerald-50/50 dark:bg-emerald-950/40 rounded-t-2xl sm:rounded-t-3xl">
+    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+      <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card rounded-2xl sm:rounded-3xl shadow-2xl shadow-slate-950/30 dark:shadow-black/75 iv-modal-in my-auto">
+        <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100/80 dark:border-white/10 bg-emerald-50/50 dark:bg-emerald-950/40 rounded-t-2xl sm:rounded-t-3xl">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
               <CalendarPlus className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight tracking-tight">
                 Criar Novo Evento
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -157,7 +157,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all duration-300 hover:scale-105 cursor-pointer shrink-0 disabled:opacity-50"
+            className="w-10 h-10 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-all duration-300 hover:scale-105 cursor-pointer shrink-0 disabled:opacity-50"
             aria-label="Fechar modal"
           >
             <X className="w-5 h-5" />
@@ -263,7 +263,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Ex: Semana da Computação 2026"
-                className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                 required
               />
             </div>
@@ -278,7 +278,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   value={local}
                   onChange={(e) => setLocal(e.target.value)}
                   placeholder="Ex: Auditório Central - IFCE Campus Cedro"
-                  className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                   required
                 />
               </div>
@@ -290,7 +290,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 <select
                   value={modalidade}
                   onChange={(e) => setModalidade(e.target.value as 'Presencial' | 'Online')}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                 >
                   <option value="Presencial">Presencial</option>
                   <option value="Online">Online</option>
@@ -308,7 +308,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   value={data}
                   onChange={(e) => setData(e.target.value)}
                   placeholder="Ex: 20 a 22 de Outubro de 2026"
-                  className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                   required
                 />
               </div>
@@ -322,7 +322,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   value={horario}
                   onChange={(e) => setHorario(e.target.value)}
                   placeholder="Ex: 08:00h - 18:00h"
-                  className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                   required
                 />
               </div>
@@ -337,7 +337,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Detalhes da programação, submissão de trabalhos, palestrantes e carga horária para certificados..."
-                className="w-full p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-800 dark:text-slate-100 outline-none resize-none"
+                className="w-full p-3.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-800 dark:text-slate-100 outline-none resize-none transition-all"
                 required
               />
             </div>
@@ -354,14 +354,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={onClose}
-                className="w-full sm:w-auto px-5 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm rounded-xl transition-colors cursor-pointer min-h-[44px] disabled:opacity-50"
+                className="w-full sm:w-auto px-5 py-2.5 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-white/10 text-slate-700 dark:text-slate-200 font-semibold text-sm rounded-xl transition-all duration-300 ease-out cursor-pointer min-h-[44px] disabled:opacity-50"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:w-auto px-6 py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-sm rounded-xl shadow-xs transition-colors cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:hover:translate-y-0"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{isSubmitting ? 'Criando evento...' : 'Salvar e Criar Evento'}</span>

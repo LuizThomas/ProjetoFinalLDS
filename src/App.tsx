@@ -49,6 +49,7 @@ async function apiFetch(
     headers.set('Authorization', `Bearer ${token}`);
   }
   return fetch(url, {
+    cache: 'no-store',
     ...options,
     credentials: 'include',
     headers,
@@ -93,6 +94,7 @@ export default function App() {
     store.getSolicitacoesCertificado()
   );
   const [ranking, setRanking] = useState<LeaderboardEntry[]>(store.getRanking());
+  const [rankingUpdatedAt, setRankingUpdatedAt] = useState<string | null>(null);
 
   // UI State
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -147,10 +149,28 @@ export default function App() {
           certificados: data.certificados,
           favoritos: data.favoritos,
           solicitacoesCertificado: data.solicitacoesCertificado,
+          ranking: Array.isArray(data.ranking) ? data.ranking : undefined,
         });
+        if (Array.isArray(data.ranking)) {
+          setRankingUpdatedAt(new Date().toISOString());
+        }
       }
     } catch {
       // ignore network interruptions
+    }
+  }, []);
+
+  const fetchLiveRanking = useCallback(async (tokenOverride?: string | null) => {
+    try {
+      const res = await apiFetch('/api/ranking', {}, tokenOverride);
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (data?.success && Array.isArray(data.ranking)) {
+        store.setRankingFromServer(data.ranking);
+        setRankingUpdatedAt(data.updatedAt || new Date().toISOString());
+      }
+    } catch {
+      // ignore transient errors
     }
   }, []);
 
@@ -281,6 +301,41 @@ export default function App() {
     });
     return unsubscribe;
   }, []);
+
+  // Real-time synchronization: refresh ranking + certificates + XP every 10s, on focus/visibility, and on key tab visits
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const refreshOnResume = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void fetchWorkspace();
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void fetchWorkspace();
+    }, 10000);
+
+    window.addEventListener('focus', refreshOnResume);
+    document.addEventListener('visibilitychange', refreshOnResume);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshOnResume);
+      document.removeEventListener('visibilitychange', refreshOnResume);
+    };
+  }, [isAuthenticated, fetchWorkspace]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (
+      activeTab === 'dashboard' ||
+      activeTab === 'configuracoes' ||
+      activeTab === 'certificados'
+    ) {
+      void fetchWorkspace();
+    }
+  }, [isAuthenticated, activeTab, fetchWorkspace]);
 
   const handleAuthSuccess = async (user: Usuario, token: string) => {
     store.setToken(token);
@@ -486,6 +541,10 @@ export default function App() {
         throw new Error(data.message || 'Erro ao registrar frequência.');
       }
       store.updateFrequenciaFromServer(data.frequencia);
+      if (Array.isArray(data.ranking)) {
+        store.setRankingFromServer(data.ranking);
+        setRankingUpdatedAt(new Date().toISOString());
+      }
       await fetchWorkspace();
       return data.frequencia;
     },
@@ -513,6 +572,10 @@ export default function App() {
       throw new Error(data.message || 'Erro ao emitir certificado.');
     }
     store.addCertificadoFromServer(data.certificado);
+    if (Array.isArray(data.ranking)) {
+      store.setRankingFromServer(data.ranking);
+      setRankingUpdatedAt(new Date().toISOString());
+    }
     await fetchWorkspace();
     return data.certificado as Certificado;
   };
@@ -533,6 +596,10 @@ export default function App() {
         return;
       }
       store.moderarCertificado(id_certificado, decisao);
+      if (Array.isArray(data.ranking)) {
+        store.setRankingFromServer(data.ranking);
+        setRankingUpdatedAt(new Date().toISOString());
+      }
       await fetchWorkspace();
     } catch {
       showToast('Erro de conexão ao moderar certificado.', 'error');
@@ -552,6 +619,10 @@ export default function App() {
     if (data.user) {
       store.setCurrentUser(data.user);
       setCurrentUser(data.user);
+    }
+    if (Array.isArray(data.ranking)) {
+      store.setRankingFromServer(data.ranking);
+      setRankingUpdatedAt(new Date().toISOString());
     }
     showToast('Perfil atualizado com sucesso!');
   };
@@ -606,6 +677,7 @@ export default function App() {
       store.moderarUsuario(id_usuario, decisao, motivo);
     }
     setAllUsers(store.getUsuarios());
+    void fetchLiveRanking();
   };
 
   const handleUpdateUserStatus = async (id_usuario: number, status: StatusConta) => {
@@ -624,6 +696,7 @@ export default function App() {
       store.setUsuariosFromServer([data.user]);
       setAllUsers(store.getUsuarios());
     }
+    void fetchLiveRanking();
   };
 
   const handleUpdateUserRole = async (id_usuario: number, perfil: PerfilUsuario) => {
@@ -642,6 +715,7 @@ export default function App() {
       store.setUsuariosFromServer([data.user]);
       setAllUsers(store.getUsuarios());
     }
+    void fetchLiveRanking();
   };
 
   const handleOpenAttendanceForEvent = useCallback((eventoId: number) => {
@@ -748,9 +822,9 @@ export default function App() {
   ) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-8 text-center space-y-4">
+        <div className="max-w-md w-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-900/10 dark:shadow-black/50 p-8 text-center space-y-4 iv-fade-up">
           <Logo size="md" showText={false} />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">
+          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
             {currentUser.perfil === 'PROFESSOR'
               ? currentUser.status_conta === 'RECUSADO'
                 ? 'Solicitação de Professor Rejeitada'
@@ -767,7 +841,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold rounded-xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            className="w-full py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer"
           >
             Voltar ao Login
           </button>
@@ -788,10 +862,10 @@ export default function App() {
       {toast && (
         <div className="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 iv-fade-up">
           <div
-            className={`px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md text-xs font-bold flex items-center gap-2.5 border ${
+            className={`px-4 py-3 rounded-2xl shadow-2xl shadow-black/25 backdrop-blur-xl text-xs font-bold flex items-center gap-2.5 border iv-zenith-card ${
               toast.type === 'success'
-                ? 'bg-emerald-800/95 text-white border-emerald-600/80'
-                : 'bg-red-700/95 text-white border-red-500/80'
+                ? 'bg-emerald-900/95 text-white border-emerald-500/40'
+                : 'bg-red-800/95 text-white border-red-400/40'
             }`}
           >
             {toast.type === 'success' ? (
@@ -833,117 +907,123 @@ export default function App() {
         />
 
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 overflow-y-auto max-w-7xl mx-auto w-full min-w-0">
-          {activeTab === 'dashboard' && (
-            <DashboardView
-              currentUser={currentUser}
-              eventos={displayedEventos}
-              inscricoes={inscricoes}
-              certificados={certificados}
-              allUsers={allUsers}
-              ranking={ranking}
-              solicitacoesCertificado={solicitacoesCertificado}
-              onNavigateTab={setActiveTab}
-              onOpenDetails={(evento) => setDetailsModalEvento(evento)}
-              onOpenCreateModal={() => setCreateModalOpen(true)}
-              onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
-            />
-          )}
-
-          {(activeTab === 'eventos' || activeTab === 'meus_eventos') && (
-            <CatalogView
-              eventos={displayedEventos}
-              favoritos={favoritos}
-              onToggleFavorito={handleToggleFavorito}
-              onOpenDetails={(evento) => setDetailsModalEvento(evento)}
-              onQuickInscrever={handleInscrever}
-              inscricoesIds={participantSubscribedEventIds}
-              userRole={currentUser.perfil}
-              currentUserId={currentUser.id_usuario}
-              onOpenCreateModal={() => setCreateModalOpen(true)}
-              onOpenEditModal={(evento) => setEditModalEvento(evento)}
-              onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
-              initialMode={activeTab === 'meus_eventos' ? 'gestao' : 'catalogo'}
-            />
-          )}
-
-          {activeTab === 'minhas_inscricoes' && (
-            <MyRegistrationsView
-              inscricoes={inscricoes}
-              eventos={eventos}
-              favoritos={favoritos}
-              onToggleFavorito={handleToggleFavorito}
-              onOpenDetails={(evento) => setDetailsModalEvento(evento)}
-              onCancelarInscricao={handleCancelarInscricao}
-              userRole={currentUser.perfil}
-              currentUserId={currentUser.id_usuario}
-              onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
-            />
-          )}
-
-          {activeTab === 'certificados' && (
-            <MyCertificatesView
-              certificados={certificados.filter(
-                (c) =>
-                  (c.id_usuario && c.id_usuario === currentUser.id_usuario) ||
-                  c.participante_nome?.trim().toLowerCase() ===
-                    currentUser.nome.trim().toLowerCase() ||
-                  (demoMode && c.id_certificado <= 4)
-              )}
-            />
-          )}
-
-          {activeTab === 'inscritos_frequencia' && (
-            <AttendanceView
-              eventos={eventos}
-              certificados={certificados}
-              currentUserId={currentUser.id_usuario}
-              initialEventId={selectedAttendanceEventId}
-              onFetchEventInscriptions={handleFetchEventInscriptions}
-              onSetPresenca={handleSetPresenca}
-              onEmitirCertificado={handleEmitirCertificado}
-            />
-          )}
-
-          {activeTab === 'moderacao_usuarios' && (
-            <AdminUsersView
-              usuarios={allUsers}
-              currentUserId={currentUser.id_usuario}
-              authToken={authToken}
-              onProfessorDecision={handleProfessorDecision}
-              onUpdateUserStatus={handleUpdateUserStatus}
-              onUpdateUserRole={handleUpdateUserRole}
-              onRefreshFromServer={() => fetchAdminUsers()}
-            />
-          )}
-
-          {activeTab === 'moderacao_certificados' && (
-            <AdminCertificatesView
-              solicitacoes={solicitacoesCertificado}
-              onModerar={handleModerarCertificado}
-            />
-          )}
-
-          {activeTab === 'configuracoes' && (
-            <div className="space-y-6 max-w-6xl">
-              <ProfileView
+          <div key={activeTab} className="animate-fade-in">
+            {activeTab === 'dashboard' && (
+              <DashboardView
                 currentUser={currentUser}
-                onUpdateProfile={handleUpdateProfile}
-                onChangePassword={handleChangePassword}
-                certificados={certificados}
+                eventos={displayedEventos}
                 inscricoes={inscricoes}
-                eventos={eventos}
+                certificados={certificados}
                 allUsers={allUsers}
                 ranking={ranking}
+                rankingUpdatedAt={rankingUpdatedAt}
+                onRefreshRanking={fetchWorkspace}
+                solicitacoesCertificado={solicitacoesCertificado}
+                onNavigateTab={setActiveTab}
+                onOpenDetails={(evento) => setDetailsModalEvento(evento)}
+                onOpenCreateModal={() => setCreateModalOpen(true)}
+                onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
               />
-            </div>
-          )}
+            )}
 
-          {activeTab === 'validar_certificado' && (
-            <CertificateValidatorView
-              onValidate={handleValidateCertificate}
-              certificados={demoMode ? certificados : []}
-            />
-          )}
+            {(activeTab === 'eventos' || activeTab === 'meus_eventos') && (
+              <CatalogView
+                eventos={displayedEventos}
+                favoritos={favoritos}
+                onToggleFavorito={handleToggleFavorito}
+                onOpenDetails={(evento) => setDetailsModalEvento(evento)}
+                onQuickInscrever={handleInscrever}
+                inscricoesIds={participantSubscribedEventIds}
+                userRole={currentUser.perfil}
+                currentUserId={currentUser.id_usuario}
+                onOpenCreateModal={() => setCreateModalOpen(true)}
+                onOpenEditModal={(evento) => setEditModalEvento(evento)}
+                onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
+                initialMode={activeTab === 'meus_eventos' ? 'gestao' : 'catalogo'}
+              />
+            )}
+
+            {activeTab === 'minhas_inscricoes' && (
+              <MyRegistrationsView
+                inscricoes={inscricoes}
+                eventos={eventos}
+                favoritos={favoritos}
+                onToggleFavorito={handleToggleFavorito}
+                onOpenDetails={(evento) => setDetailsModalEvento(evento)}
+                onCancelarInscricao={handleCancelarInscricao}
+                userRole={currentUser.perfil}
+                currentUserId={currentUser.id_usuario}
+                onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
+              />
+            )}
+
+            {activeTab === 'certificados' && (
+              <MyCertificatesView
+                certificados={certificados.filter(
+                  (c) =>
+                    (c.id_usuario && c.id_usuario === currentUser.id_usuario) ||
+                    c.participante_nome?.trim().toLowerCase() ===
+                      currentUser.nome.trim().toLowerCase() ||
+                    (demoMode && c.id_certificado <= 4)
+                )}
+              />
+            )}
+
+            {activeTab === 'inscritos_frequencia' && (
+              <AttendanceView
+                eventos={eventos}
+                certificados={certificados}
+                currentUserId={currentUser.id_usuario}
+                initialEventId={selectedAttendanceEventId}
+                onFetchEventInscriptions={handleFetchEventInscriptions}
+                onSetPresenca={handleSetPresenca}
+                onEmitirCertificado={handleEmitirCertificado}
+              />
+            )}
+
+            {activeTab === 'moderacao_usuarios' && (
+              <AdminUsersView
+                usuarios={allUsers}
+                currentUserId={currentUser.id_usuario}
+                authToken={authToken}
+                onProfessorDecision={handleProfessorDecision}
+                onUpdateUserStatus={handleUpdateUserStatus}
+                onUpdateUserRole={handleUpdateUserRole}
+                onRefreshFromServer={() => fetchAdminUsers()}
+              />
+            )}
+
+            {activeTab === 'moderacao_certificados' && (
+              <AdminCertificatesView
+                solicitacoes={solicitacoesCertificado}
+                onModerar={handleModerarCertificado}
+              />
+            )}
+
+            {activeTab === 'configuracoes' && (
+              <div className="space-y-6 max-w-6xl">
+                <ProfileView
+                  currentUser={currentUser}
+                  onUpdateProfile={handleUpdateProfile}
+                  onChangePassword={handleChangePassword}
+                  certificados={certificados}
+                  inscricoes={inscricoes}
+                  eventos={eventos}
+                  allUsers={allUsers}
+                  ranking={ranking}
+                  rankingUpdatedAt={rankingUpdatedAt}
+                  onRefreshRanking={fetchWorkspace}
+                />
+              </div>
+            )}
+
+            {activeTab === 'validar_certificado' && (
+              <CertificateValidatorView
+                onValidate={handleValidateCertificate}
+                certificados={demoMode ? certificados : []}
+              />
+            )}
+          </div>
         </main>
       </div>
 

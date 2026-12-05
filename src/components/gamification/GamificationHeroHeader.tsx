@@ -73,13 +73,13 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
   return (
     <section
       aria-label="Resumo de Patente, Nível e Ranking"
-      className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg p-4 sm:p-6 transition-all duration-300"
+      className="bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.05] dark:shadow-black/30 p-4 sm:p-6 transition-all duration-300 ease-out"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Bloco 1 (Esquerda): Identidade e Patente */}
-        <div className="lg:col-span-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-300 hover:scale-[1.01]">
+        <div className="lg:col-span-4 rounded-2xl bg-slate-50/85 dark:bg-white/[0.04] backdrop-blur-md border border-slate-200/80 dark:border-white/10 iv-zenith-card p-4 sm:p-5 flex flex-col items-center justify-center text-center transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg">
           <div
-            className={`w-20 h-20 rounded-full p-[3px] bg-gradient-to-br ${division.outerBorderGradient} shadow-md`}
+            className={`w-20 h-20 rounded-full p-[3px] bg-gradient-to-br ${division.outerBorderGradient} shadow-lg`}
           >
             <div className="w-full h-full rounded-full bg-slate-900 overflow-hidden flex items-center justify-center">
               {user.foto_perfil ? (
@@ -90,7 +90,7 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
                   className="w-full h-full object-cover"
                 />
               ) : initials ? (
-                <span className="text-xl font-extrabold text-white tracking-tight">
+                <span className="font-display text-xl font-extrabold text-white tracking-tight">
                   {initials}
                 </span>
               ) : (
@@ -99,7 +99,7 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
             </div>
           </div>
 
-          <h2 className="mt-3 text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight line-clamp-1 max-w-full">
+          <h2 className="mt-3 font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight line-clamp-1 max-w-full">
             {user.nome || 'Participante IFCE'}
           </h2>
 
@@ -114,23 +114,23 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
         </div>
 
         {/* Bloco 2 (Centro): Card de Nível e Progresso de XP */}
-        <div className="lg:col-span-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-300 hover:scale-[1.01]">
+        <div className="lg:col-span-5 rounded-2xl bg-slate-50/85 dark:bg-white/[0.04] backdrop-blur-md border border-slate-200/80 dark:border-white/10 iv-zenith-card p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Nível
               </p>
               <div className="flex items-baseline gap-2.5 mt-1">
-                <span className="text-4xl sm:text-5xl font-black tabular-nums text-slate-900 dark:text-white leading-none">
+                <span className="font-display text-4xl sm:text-5xl font-black tabular-nums tracking-tight text-slate-900 dark:text-white leading-none">
                   {gamification.level}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                   {gamification.xpTotal.toLocaleString('pt-BR')} XP total
                 </span>
               </div>
             </div>
 
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-xs">
               <Zap className="w-5 h-5" />
             </div>
           </div>
@@ -140,16 +140,21 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
               <span className="font-semibold text-slate-600 dark:text-slate-300">
                 Progresso do Nível {gamification.level}
               </span>
-              <span className="font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
+              <span className="font-mono font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
                 {gamification.xpInLevel} / {gamification.xpPerLevel} XP
               </span>
             </div>
 
-            <div className="w-full h-3 rounded-full bg-slate-200/90 dark:bg-slate-950/80 overflow-hidden p-0.5 border border-slate-300/60 dark:border-slate-700/60">
+            <div className="w-full h-3.5 rounded-full bg-slate-200/90 dark:bg-slate-950/90 overflow-hidden p-0.5 border border-slate-300/70 dark:border-white/10 shadow-inner">
               <div
-                className={`h-full rounded-full bg-gradient-to-r ${division.progressBarColor} transition-all duration-500`}
+                className={`relative h-full rounded-full bg-gradient-to-r ${division.progressBarColor} transition-all duration-700 ease-out shadow-[0_0_14px_rgba(16,185,129,0.45)]`}
                 style={{ width: `${Math.max(6, gamification.levelProgressPercent)}%` }}
-              />
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,255,255,0.95)]"
+                />
+              </div>
             </div>
 
             <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
@@ -158,7 +163,7 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
                   ? `Próxima patente: ${gamification.nextDivision.name}`
                   : 'Patente máxima alcançada'}
               </span>
-              <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
+              <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
                 {gamification.nextDivision
                   ? `Faltam ${gamification.xpToNextDivision.toLocaleString('pt-BR')} XP`
                   : 'Mestre LDS'}
@@ -171,7 +176,7 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenRanking}
-          className="lg:col-span-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 hover:border-emerald-400/80 dark:hover:border-emerald-500/70 p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-300 hover:scale-[1.01] cursor-pointer group"
+          className="lg:col-span-3 rounded-2xl bg-slate-50/85 dark:bg-white/[0.04] backdrop-blur-md border border-slate-200/80 dark:border-white/10 hover:border-emerald-400/80 dark:hover:border-emerald-400/50 iv-zenith-card p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-2 w-full">
             <div className="min-w-0">
@@ -182,16 +187,16 @@ export const GamificationHeroHeader: React.FC<GamificationHeroHeaderProps> = ({
                 {division.name}
               </p>
             </div>
-            <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:border-emerald-400/60 transition-all duration-300 shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:border-emerald-400/60 transition-all duration-300 shrink-0">
               <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
             </span>
           </div>
 
           <div className="mt-4">
-            <p className="text-4xl sm:text-5xl font-black tabular-nums text-slate-900 dark:text-white leading-none">
+            <p className="font-display text-4xl sm:text-5xl font-black tabular-nums tracking-tight text-slate-900 dark:text-white leading-none">
               {gamification.rankGeral}°
             </p>
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-2 tabular-nums">
+            <p className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-2 tabular-nums">
               #{gamification.rankDivisao} na divisão · Top {gamification.totalRankedUsers} ativos
             </p>
           </div>

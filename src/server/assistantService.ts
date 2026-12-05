@@ -154,7 +154,7 @@ Responda sempre em Português do Brasil de forma clara, objetiva, cordial e prá
 ### Patente, XP e Carta Colecionável do Usuário:
 - Divisão atual: ${gamification.division.name}
 - Nível: ${gamification.level}
-- XP Total: ${gamification.xpTotal} XP (cada certificado liberado vale +150 XP e cada presença confirmada vale +50 XP)
+- XP Total: ${gamification.xpTotal} XP (cada certificado liberado vale +150 XP, cada presença confirmada vale +50 XP e, para professores, cada evento proposto concluído com certificados emitidos também vale +150 XP)
 - Próxima divisão: ${gamification.nextDivision ? `${gamification.nextDivision.name} (faltam ${gamification.xpToNextDivision} XP)` : 'Patente máxima alcançada (Mestre LDS)'}
 - Eventos concluídos: ${gamification.eventosConcluidos}
 - Certificados liberados: ${gamification.certificadosLiberados}

@@ -203,6 +203,12 @@ export class AppStore {
     return [...this.data.ranking];
   }
 
+  public setRankingFromServer(ranking: LeaderboardEntry[]): void {
+    if (!Array.isArray(ranking)) return;
+    this.data.ranking = [...ranking];
+    this.save();
+  }
+
   public addCreatedUser(user: Partial<Usuario> & { id_usuario: number; email: string }): void {
     const existingIdx = this.data.usuarios.findIndex(
       (u) => u.email.toLowerCase() === user.email.toLowerCase()

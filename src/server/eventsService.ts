@@ -26,6 +26,7 @@ import {
 import {
   XP_PER_CERTIFICATE,
   XP_PER_CONFIRMED_ATTENDANCE,
+  XP_PER_PROFESSOR_CONCLUDED_EVENT,
   XP_PER_LEVEL,
   getDivisionForXp,
 } from '../utils/gamification.js';
@@ -60,6 +61,213 @@ export interface WorkspaceSnapshot {
   favoritos: number[];
   solicitacoesCertificado: SolicitacaoCertificadoModeracao[];
   ranking: LeaderboardEntry[];
+}
+
+export async function getGlobalRanking(): Promise<LeaderboardEntry[]> {
+  await ensurePostgresSchema();
+
+  if (isConfiguredWithRealDatabase) {
+    const rankingRes = await query<{
+      id_usuario: number;
+      nome: string;
+      foto_perfil: string | null;
+      perfil: Usuario['perfil'];
+      participant_certs_count: number;
+      display_certs_count: number;
+      att_count: number;
+      prof_concluded_events_count: number;
+    }>(
+      `SELECT
+         u.id_usuario,
+         u.nome,
+         u.foto_perfil,
+         u.perfil,
+         COALESCE((
+           SELECT COUNT(DISTINCT c.id_certificado)::int
+           FROM certificado c
+           LEFT JOIN frequencia f ON f.id_frequencia = c.id_frequencia
+           LEFT JOIN inscricao i ON i.id_inscricao = f.id_inscricao
+           WHERE COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
+             AND (
+               c.id_usuario = u.id_usuario
+               OR (c.id_usuario IS NULL AND i.id_usuario = u.id_usuario)
+               OR (
+                 c.id_usuario IS NULL
+                 AND i.id_usuario IS NULL
+                 AND (
+                   LOWER(TRIM(COALESCE(c.participante_nome, ''))) = LOWER(TRIM(u.nome))
+                   OR (
+                     u.matricula IS NOT NULL
+                     AND TRIM(u.matricula) <> ''
+                     AND LOWER(TRIM(COALESCE(c.participante_matricula, ''))) = LOWER(TRIM(u.matricula))
+                   )
+                 )
+               )
+             )
+         ), 0) AS participant_certs_count,
+         COALESCE((
+           SELECT COUNT(DISTINCT c.id_certificado)::int
+           FROM certificado c
+           LEFT JOIN frequencia f ON f.id_frequencia = c.id_frequencia
+           LEFT JOIN inscricao i ON i.id_inscricao = f.id_inscricao
+           WHERE COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
+             AND (
+               c.id_usuario = u.id_usuario
+               OR (c.id_usuario IS NULL AND i.id_usuario = u.id_usuario)
+               OR (
+                 c.id_usuario IS NULL
+                 AND i.id_usuario IS NULL
+                 AND (
+                   LOWER(TRIM(COALESCE(c.participante_nome, ''))) = LOWER(TRIM(u.nome))
+                   OR (
+                     u.matricula IS NOT NULL
+                     AND TRIM(u.matricula) <> ''
+                     AND LOWER(TRIM(COALESCE(c.participante_matricula, ''))) = LOWER(TRIM(u.matricula))
+                   )
+                 )
+               )
+               OR (
+                 u.perfil = 'PROFESSOR'
+                 AND EXISTS (
+                   SELECT 1
+                   FROM evento e
+                   WHERE e.id_organizador = u.id_usuario
+                     AND (
+                       c.id_evento = e.id_evento
+                       OR (c.id_evento IS NULL AND LOWER(TRIM(COALESCE(c.evento_titulo, ''))) = LOWER(TRIM(e.titulo)))
+                     )
+                 )
+               )
+             )
+         ), 0) AS display_certs_count,
+         COALESCE((
+           SELECT COUNT(*)::int
+           FROM inscricao i
+           JOIN frequencia f ON f.id_inscricao = i.id_inscricao
+           WHERE i.id_usuario = u.id_usuario
+             AND i.status = 'CONFIRMADA'
+             AND f.presente = TRUE
+         ), 0) AS att_count,
+         CASE WHEN u.perfil = 'PROFESSOR' THEN COALESCE((
+           SELECT COUNT(DISTINCT e.id_evento)::int
+           FROM evento e
+           JOIN certificado c
+             ON (
+               c.id_evento = e.id_evento
+               OR (c.id_evento IS NULL AND LOWER(TRIM(COALESCE(c.evento_titulo, ''))) = LOWER(TRIM(e.titulo)))
+             )
+           WHERE e.id_organizador = u.id_usuario
+             AND COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
+         ), 0) ELSE 0 END AS prof_concluded_events_count
+       FROM usuario u
+       WHERE COALESCE(u.status_conta, 'ATIVO') = 'ATIVO'`
+    );
+
+    return rankingRes.rows
+      .map((r) => {
+        const participantCerts = Number(r.participant_certs_count || 0);
+        const displayCerts = Number(r.display_certs_count || 0);
+        const att = Number(r.att_count || 0);
+        const profConcludedEvents = Number(r.prof_concluded_events_count || 0);
+        const xpTotal =
+          participantCerts * XP_PER_CERTIFICATE +
+          att * XP_PER_CONFIRMED_ATTENDANCE +
+          profConcludedEvents * XP_PER_PROFESSOR_CONCLUDED_EVENT;
+        return {
+          id_usuario: Number(r.id_usuario),
+          nome: r.nome,
+          foto_perfil: r.foto_perfil || null,
+          perfil: r.perfil,
+          xpTotal,
+          level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
+          divisionId: getDivisionForXp(xpTotal).id,
+          certificadosLiberados: displayCerts,
+          eventosConcluidos: Math.max(participantCerts, att) + profConcludedEvents,
+        };
+      })
+      .sort((a, b) => {
+        if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
+        if (b.certificadosLiberados !== a.certificadosLiberados) {
+          return b.certificadosLiberados - a.certificadosLiberados;
+        }
+        return a.id_usuario - b.id_usuario;
+      });
+  }
+
+  const approvedCerts = inMemoryCertificates.filter(
+    (c) => (c.status_aprovacao || 'APROVADO') === 'APROVADO'
+  );
+
+  return inMemoryUsers
+    .filter((u) => (u.status_conta || 'ATIVO') === 'ATIVO')
+    .map((u) => {
+      const uCerts = approvedCerts.filter((c) => {
+        if (c.id_usuario && c.id_usuario === u.id_usuario) return true;
+        if (
+          !c.id_usuario &&
+          u.matricula &&
+          c.participante_matricula?.trim().toLowerCase() === u.matricula.trim().toLowerCase()
+        ) {
+          return true;
+        }
+        if (!c.id_usuario && c.participante_nome?.trim().toLowerCase() === u.nome.trim().toLowerCase()) {
+          return true;
+        }
+        return false;
+      });
+      const uAtt = inMemoryInscriptions.filter((i) => {
+        if (i.id_usuario !== u.id_usuario || i.status !== 'CONFIRMADA') return false;
+        const freq = inMemoryAttendances.find((f) => f.id_inscricao === i.id_inscricao);
+        return Boolean(freq?.presente);
+      });
+
+      const ownedEvents =
+        u.perfil === 'PROFESSOR'
+          ? inMemoryEvents.filter((e) => e.id_organizador === u.id_usuario)
+          : [];
+      const matchesOwnedEvent = (c: (typeof approvedCerts)[number], ev: (typeof inMemoryEvents)[number]) =>
+        (c.id_evento && c.id_evento === ev.id_evento) ||
+        (!c.id_evento && c.evento_titulo?.trim().toLowerCase() === ev.titulo.trim().toLowerCase());
+
+      const profConcludedEvents = ownedEvents.filter((ev) =>
+        approvedCerts.some((c) => matchesOwnedEvent(c, ev))
+      );
+      const profEmittedCerts =
+        u.perfil === 'PROFESSOR'
+          ? approvedCerts.filter(
+              (c) =>
+                ownedEvents.some((ev) => matchesOwnedEvent(c, ev)) ||
+                (!c.id_evento && c.organizador_nome?.trim().toLowerCase() === u.nome.trim().toLowerCase())
+            )
+          : [];
+
+      const displayCertIds = new Set<number>();
+      uCerts.forEach((c) => displayCertIds.add(c.id_certificado));
+      profEmittedCerts.forEach((c) => displayCertIds.add(c.id_certificado));
+
+      const xpTotal =
+        uCerts.length * XP_PER_CERTIFICATE +
+        uAtt.length * XP_PER_CONFIRMED_ATTENDANCE +
+        profConcludedEvents.length * XP_PER_PROFESSOR_CONCLUDED_EVENT;
+      return {
+        id_usuario: u.id_usuario,
+        nome: u.nome,
+        foto_perfil: u.foto_perfil || null,
+        perfil: u.perfil,
+        xpTotal,
+        level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
+        divisionId: getDivisionForXp(xpTotal).id,
+        certificadosLiberados: displayCertIds.size,
+        eventosConcluidos: Math.max(uCerts.length, uAtt.length) + profConcludedEvents.length,
+      };
+    })
+    .sort((a, b) => {
+      if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
+      if (b.certificadosLiberados !== a.certificadosLiberados) {
+        return b.certificadosLiberados - a.certificadosLiberados;
+      }
+      return a.id_usuario - b.id_usuario;
+    });
 }
 
 export async function getWorkspaceDataForUser(
@@ -182,64 +390,7 @@ export async function getWorkspaceDataForUser(
       [user.id_usuario]
     );
 
-    const rankingRes = await query<{
-      id_usuario: number;
-      nome: string;
-      foto_perfil: string | null;
-      perfil: Usuario['perfil'];
-      certs_count: number;
-      att_count: number;
-      completed_count: number;
-    }>(
-      `SELECT
-         u.id_usuario,
-         u.nome,
-         u.foto_perfil,
-         u.perfil,
-         COALESCE(cert_stats.certs_count, 0)::int AS certs_count,
-         COALESCE(att_stats.att_count, 0)::int AS att_count,
-         GREATEST(COALESCE(cert_stats.certs_count, 0), COALESCE(att_stats.att_count, 0))::int AS completed_count
-       FROM usuario u
-       LEFT JOIN (
-         SELECT id_usuario, COUNT(*)::int AS certs_count
-         FROM certificado
-         WHERE id_usuario IS NOT NULL AND COALESCE(status_aprovacao, 'APROVADO') <> 'RECUSADO'
-         GROUP BY id_usuario
-       ) cert_stats ON cert_stats.id_usuario = u.id_usuario
-       LEFT JOIN (
-         SELECT i.id_usuario, COUNT(*)::int AS att_count
-         FROM inscricao i
-         JOIN frequencia f ON f.id_inscricao = i.id_inscricao
-         WHERE i.status = 'CONFIRMADA' AND f.presente = TRUE
-         GROUP BY i.id_usuario
-       ) att_stats ON att_stats.id_usuario = u.id_usuario
-       WHERE COALESCE(u.status_conta, 'ATIVO') = 'ATIVO'`
-    );
-
-    const ranking: LeaderboardEntry[] = rankingRes.rows
-      .map((r) => {
-        const certs = Number(r.certs_count || 0);
-        const att = Number(r.att_count || 0);
-        const xpTotal = certs * XP_PER_CERTIFICATE + att * XP_PER_CONFIRMED_ATTENDANCE;
-        return {
-          id_usuario: Number(r.id_usuario),
-          nome: r.nome,
-          foto_perfil: r.foto_perfil || null,
-          perfil: r.perfil,
-          xpTotal,
-          level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
-          divisionId: getDivisionForXp(xpTotal).id,
-          certificadosLiberados: certs,
-          eventosConcluidos: Number(r.completed_count || 0),
-        };
-      })
-      .sort((a, b) => {
-        if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
-        if (b.certificadosLiberados !== a.certificadosLiberados) {
-          return b.certificadosLiberados - a.certificadosLiberados;
-        }
-        return a.id_usuario - b.id_usuario;
-      });
+    const ranking = await getGlobalRanking();
 
     const allCerts: Certificado[] = certRes.rows.map(toCertificado);
 
@@ -345,37 +496,7 @@ export async function getWorkspaceDataForUser(
     participante_nome: c.participante_nome,
   }));
 
-  const demoRanking: LeaderboardEntry[] = inMemoryUsers
-    .filter((u) => (u.status_conta || 'ATIVO') === 'ATIVO')
-    .map((u) => {
-      const uCerts = certificados.filter(
-        (c) =>
-          c.id_usuario === u.id_usuario ||
-          c.participante_nome?.trim().toLowerCase() === u.nome.trim().toLowerCase()
-      );
-      const uAtt = inMemoryInscriptions.filter((i) => {
-        if (i.id_usuario !== u.id_usuario || i.status !== 'CONFIRMADA') return false;
-        const freq = inMemoryAttendances.find((f) => f.id_inscricao === i.id_inscricao);
-        return Boolean(freq?.presente);
-      });
-      const xpTotal =
-        uCerts.length * XP_PER_CERTIFICATE + uAtt.length * XP_PER_CONFIRMED_ATTENDANCE;
-      return {
-        id_usuario: u.id_usuario,
-        nome: u.nome,
-        foto_perfil: u.foto_perfil || null,
-        perfil: u.perfil,
-        xpTotal,
-        level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
-        divisionId: getDivisionForXp(xpTotal).id,
-        certificadosLiberados: uCerts.length,
-        eventosConcluidos: Math.max(uCerts.length, uAtt.length),
-      };
-    })
-    .sort((a, b) => {
-      if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
-      return a.id_usuario - b.id_usuario;
-    });
+  const demoRanking = await getGlobalRanking();
 
   return {
     eventos,
@@ -1025,7 +1146,7 @@ export async function setOrToggleAttendance(
   staffUser: Omit<Usuario, 'senha_hash'>,
   inscricaoId: number,
   explicitPresente?: boolean
-): Promise<{ frequencia: Frequencia; eventoId: number }> {
+): Promise<{ frequencia: Frequencia; eventoId: number; ranking: LeaderboardEntry[] }> {
   await ensurePostgresSchema();
 
   if (isConfiguredWithRealDatabase) {
@@ -1083,6 +1204,7 @@ export async function setOrToggleAttendance(
     );
 
     const saved = upserted.rows[0];
+    const ranking = await getGlobalRanking();
     return {
       frequencia: {
         id_frequencia: Number(saved.id_frequencia),
@@ -1091,6 +1213,7 @@ export async function setOrToggleAttendance(
         data_registro: saved.data_registro,
       },
       eventoId: Number(row.id_evento),
+      ranking,
     };
   }
 
@@ -1128,7 +1251,8 @@ export async function setOrToggleAttendance(
   if (freq) {
     freq.presente = nextVal;
     freq.data_registro = new Date().toISOString();
-    return { frequencia: { ...freq }, eventoId: ev.id_evento };
+    const ranking = await getGlobalRanking();
+    return { frequencia: { ...freq }, eventoId: ev.id_evento, ranking };
   }
   const created = {
     id_frequencia: inMemoryAttendances.length + 1,
@@ -1137,7 +1261,8 @@ export async function setOrToggleAttendance(
     data_registro: new Date().toISOString(),
   };
   inMemoryAttendances.push(created);
-  return { frequencia: created, eventoId: ev.id_evento };
+  const ranking = await getGlobalRanking();
+  return { frequencia: created, eventoId: ev.id_evento, ranking };
 }
 
 export async function issueCertificate(
@@ -1149,7 +1274,7 @@ export async function issueCertificate(
     carga_horaria?: number;
     id_inscricao?: number;
   }
-): Promise<{ certificado: Certificado }> {
+): Promise<{ certificado: Certificado; ranking: LeaderboardEntry[] }> {
   await ensurePostgresSchema();
 
   const nome = input.participante_nome?.trim();
@@ -1211,6 +1336,30 @@ export async function issueCertificate(
       }
     }
 
+    if (!idEvento) {
+      const evMatchRes = await query<{ id_evento: number }>(
+        `SELECT id_evento FROM evento WHERE LOWER(TRIM(titulo)) = LOWER(TRIM($1)) LIMIT 1`,
+        [eventoTitulo]
+      );
+      if (evMatchRes.rows[0]?.id_evento) {
+        idEvento = Number(evMatchRes.rows[0].id_evento);
+      }
+    }
+
+    if (!idUsuario) {
+      const userMatchRes = await query<{ id_usuario: number }>(
+        `SELECT id_usuario
+         FROM usuario
+         WHERE ($1::text IS NOT NULL AND TRIM($1) <> '' AND LOWER(TRIM(COALESCE(matricula, ''))) = LOWER(TRIM($1)))
+            OR LOWER(TRIM(nome)) = LOWER(TRIM($2))
+         LIMIT 1`,
+        [matricula, nome]
+      );
+      if (userMatchRes.rows[0]?.id_usuario) {
+        idUsuario = Number(userMatchRes.rows[0].id_usuario);
+      }
+    }
+
     const existing = await query(
       `SELECT * FROM certificado
        WHERE ($1::int IS NOT NULL AND id_usuario = $1 AND $2::int IS NOT NULL AND id_evento = $2)
@@ -1232,7 +1381,8 @@ export async function issueCertificate(
          RETURNING *`,
         [idFrequencia, idUsuario, idEvento, matricula, dataEventoFormatada, currentRow.id_certificado]
       );
-      return { certificado: toCertificado(updated.rows[0]) };
+      const ranking = await getGlobalRanking();
+      return { certificado: toCertificado(updated.rows[0]), ranking };
     }
 
     const prefix = eventoTitulo.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || 'EVNT';
@@ -1263,7 +1413,8 @@ export async function issueCertificate(
       ]
     );
 
-    return { certificado: toCertificado(ins.rows[0]) };
+    const ranking = await getGlobalRanking();
+    return { certificado: toCertificado(ins.rows[0]), ranking };
   }
 
   let evForInMem: (typeof inMemoryEvents)[number] | undefined;
@@ -1286,6 +1437,21 @@ export async function issueCertificate(
     }
   }
 
+  if (!evForInMem) {
+    evForInMem = inMemoryEvents.find(
+      (e) => e.titulo.trim().toLowerCase() === eventoTitulo.toLowerCase()
+    );
+  }
+
+  const matchedInMemUser = inscForInMem
+    ? inMemoryUsers.find((u) => u.id_usuario === inscForInMem!.id_usuario)
+    : inMemoryUsers.find(
+        (u) =>
+          (matricula && u.matricula && u.matricula.trim().toLowerCase() === matricula.toLowerCase()) ||
+          u.nome.trim().toLowerCase() === nome.toLowerCase()
+      );
+  const resolvedInMemUserId = inscForInMem?.id_usuario ?? matchedInMemUser?.id_usuario ?? null;
+
   const existing = inMemoryCertificates.find(
     (c) =>
       c.participante_nome.toLowerCase() === nome.toLowerCase() &&
@@ -1293,12 +1459,16 @@ export async function issueCertificate(
   );
   if (existing) {
     existing.status_aprovacao = 'APROVADO';
+    if (!existing.id_usuario && resolvedInMemUserId) {
+      existing.id_usuario = resolvedInMemUserId;
+    }
+    if (!existing.id_evento && evForInMem?.id_evento) {
+      existing.id_evento = evForInMem.id_evento;
+    }
+    const ranking = await getGlobalRanking();
     return {
-      certificado: {
-        ...toCertificado(existing),
-        id_usuario: inscForInMem?.id_usuario,
-        id_evento: evForInMem?.id_evento,
-      },
+      certificado: toCertificado(existing),
+      ranking,
     };
   }
 
@@ -1313,6 +1483,8 @@ export async function issueCertificate(
   const created = {
     id_certificado: nextId,
     id_frequencia: input.id_inscricao || nextId,
+    id_usuario: resolvedInMemUserId,
+    id_evento: evForInMem?.id_evento ?? null,
     codigo_validacao: codigo,
     data_emissao: new Date().toISOString(),
     status_aprovacao: 'APROVADO' as const,
@@ -1325,19 +1497,17 @@ export async function issueCertificate(
     data_evento: evForInMem?.data_formatada || new Date().toLocaleDateString('pt-BR'),
   };
   inMemoryCertificates.unshift(created);
+  const ranking = await getGlobalRanking();
   return {
-    certificado: {
-      ...toCertificado(created),
-      id_usuario: inscForInMem?.id_usuario,
-      id_evento: evForInMem?.id_evento,
-    },
+    certificado: toCertificado(created),
+    ranking,
   };
 }
 
 export async function moderateCertificate(
   certId: number,
   decision: 'APROVAR' | 'RECUSAR'
-): Promise<{ success: boolean; status_aprovacao: 'APROVADO' | 'RECUSADO' }> {
+): Promise<{ success: boolean; status_aprovacao: 'APROVADO' | 'RECUSADO'; ranking: LeaderboardEntry[] }> {
   await ensurePostgresSchema();
 
   const nextStatus = decision === 'APROVAR' ? 'APROVADO' : 'RECUSADO';
@@ -1352,7 +1522,8 @@ export async function moderateCertificate(
       (err as any).statusCode = 404;
       throw err;
     }
-    return { success: true, status_aprovacao: nextStatus };
+    const ranking = await getGlobalRanking();
+    return { success: true, status_aprovacao: nextStatus, ranking };
   }
 
   const cert = inMemoryCertificates.find((c) => c.id_certificado === certId);
@@ -1362,7 +1533,8 @@ export async function moderateCertificate(
     throw err;
   }
   cert.status_aprovacao = nextStatus;
-  return { success: true, status_aprovacao: nextStatus };
+  const ranking = await getGlobalRanking();
+  return { success: true, status_aprovacao: nextStatus, ranking };
 }
 
 export async function validateCertificateCode(code: string): Promise<Certificado | null> {

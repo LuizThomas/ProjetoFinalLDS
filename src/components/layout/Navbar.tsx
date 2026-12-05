@@ -86,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-xs px-3 sm:px-6 lg:px-8 py-2 transition-all duration-300">
+    <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-950/75 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10 shadow-sm shadow-slate-900/[0.03] dark:shadow-black/30 px-3 sm:px-6 lg:px-8 py-2 transition-all duration-300 ease-out">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Menu toggle + Brand */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -117,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          <Logo size="md" />
+          <Logo size="md" showText={false} />
         </div>
 
         {/* Zone 2: Search Bar (Desktop/Tablet) */}
@@ -131,7 +131,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Pesquisar eventos acadêmicos..."
-              className="w-full pl-10 pr-16 py-2 bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/90 focus:bg-white dark:focus:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl border border-transparent focus:border-emerald-600 focus:outline-none transition-colors"
+              className="w-full pl-10 pr-16 py-2 bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.09] focus:bg-white dark:focus:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl border border-slate-200/60 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all duration-300"
             />
             {searchTerm && (
               <button
@@ -228,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {dropdownOpen && (
               <div
-                className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-700/80 py-2 z-50 iv-modal-in"
+                className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl shadow-2xl shadow-slate-950/15 dark:shadow-black/60 border border-slate-200/80 dark:border-white/10 iv-zenith-card py-2 z-50 iv-modal-in"
                 onClick={() => setDropdownOpen(false)}
               >
                 <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">

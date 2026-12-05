@@ -368,20 +368,22 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
       {isOpen && (
         <section
           aria-label="Janela do Assistente Inteligente LDS.IA"
-          className="w-[calc(100vw-2rem)] sm:w-96 h-[500px] max-h-[calc(100vh-8rem)] bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-3xl border border-slate-200/90 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden iv-modal-in"
+          className="w-[calc(100vw-2rem)] sm:w-96 h-[500px] max-h-[calc(100vh-8rem)] bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-2xl shadow-slate-950/25 dark:shadow-black/70 iv-zenith-card flex flex-col overflow-hidden iv-modal-in"
         >
           {/* Header */}
-          <div className="px-4 py-3.5 bg-gradient-to-r from-emerald-600 to-emerald-700 dark:from-emerald-700 dark:to-emerald-800 text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="relative px-4 py-3.5 bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-700 dark:from-emerald-700 dark:via-emerald-800 dark:to-teal-900 text-white flex items-center justify-between gap-3 shrink-0 border-b border-white/15">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0">
-                <Bot className="w-5 h-5 text-white" />
+              <div className="w-9 h-9 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 shadow-inner flex items-center justify-center shrink-0">
+                <Bot className="w-5 h-5 text-white drop-shadow-xs" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="text-sm font-extrabold tracking-tight leading-none">LDS.IA</h2>
+                  <h2 className="font-display text-sm font-extrabold tracking-tight leading-none">
+                    LDS.IA
+                  </h2>
                   <Sparkles className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
                 </div>
-                <p className="text-[11px] text-emerald-100 truncate mt-0.5">
+                <p className="text-[11px] text-emerald-100/90 truncate mt-0.5">
                   Assistente IFCE Iventus · {currentUser.perfil.toLowerCase()}
                 </p>
               </div>
@@ -391,7 +393,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
               <button
                 type="button"
                 onClick={() => setMessages([getInitialWelcomeMessage()])}
-                className="p-2 rounded-xl hover:bg-white/15 text-emerald-100 hover:text-white transition-all duration-300 hover:scale-105 cursor-pointer"
+                className="p-2 rounded-xl hover:bg-white/15 text-emerald-100 hover:text-white transition-all duration-300 ease-out hover:scale-105 active:scale-95 cursor-pointer"
                 title="Limpar conversa"
                 aria-label="Limpar conversa"
               >
@@ -400,7 +402,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-2 rounded-xl hover:bg-white/15 text-emerald-100 hover:text-white transition-all duration-300 hover:scale-105 cursor-pointer"
+                className="p-2 rounded-xl hover:bg-white/15 text-emerald-100 hover:text-white transition-all duration-300 ease-out hover:scale-105 active:scale-95 cursor-pointer"
                 title="Fechar LDS.IA"
                 aria-label="Fechar LDS.IA"
               >
@@ -412,7 +414,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
           {/* Messages History */}
           <div
             ref={scrollContainerRef}
-            className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/60 dark:bg-slate-950/40"
+            className="flex-1 overflow-y-auto iv-chat-scroll p-3.5 space-y-3 bg-slate-50/70 dark:bg-slate-950/50"
           >
             {messages.map((msg) => {
               const isUser = msg.role === 'user';
@@ -422,12 +424,12 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
                   className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1.5 iv-fade-up`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-xs ${
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-sm ${
                       isUser
-                        ? 'bg-emerald-600 text-white rounded-br-md'
+                        ? 'bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-br-md border border-emerald-500/40 shadow-emerald-950/15'
                         : msg.isError
-                        ? 'bg-red-50/90 dark:bg-red-950/70 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800 rounded-bl-md'
-                        : 'bg-white/90 dark:bg-slate-800/85 backdrop-blur-md text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-bl-md'
+                        ? 'bg-red-50/90 dark:bg-red-950/70 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/80 rounded-bl-md'
+                        : 'bg-white/95 dark:bg-slate-800/85 backdrop-blur-md text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-white/10 rounded-bl-md'
                     }`}
                   >
                     {msg.content}
@@ -448,7 +450,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
                         return (
                           <div
                             key={`lds-ev-${msg.id}-${ev.id_evento}`}
-                            className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-800/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-xs flex items-center justify-between gap-2 transition-all duration-300 hover:border-emerald-300 dark:hover:border-emerald-700"
+                            className="p-2.5 rounded-xl bg-white/95 dark:bg-slate-800/85 backdrop-blur-md border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between gap-2 transition-all duration-300 ease-out hover:border-emerald-400/60 dark:hover:border-emerald-500/50"
                           >
                             <div className="min-w-0">
                               <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -462,7 +464,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenDetails(ev)}
-                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all duration-300 hover:scale-105 cursor-pointer"
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all duration-300 ease-out hover:scale-105 active:scale-95 cursor-pointer"
                                 title="Ver detalhes"
                                 aria-label={`Ver detalhes de ${ev.titulo}`}
                               >
@@ -476,7 +478,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onInscrever(ev.id_evento)}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-95 cursor-pointer"
                                 >
                                   <CalendarPlus className="w-3 h-3" />
                                   <span>Inscrever-se</span>
@@ -489,7 +491,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
                     </div>
                   )}
 
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 px-1 tabular-nums">
+                  <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 px-1 tabular-nums">
                     {msg.timestamp}
                   </span>
                 </div>
@@ -505,14 +507,14 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
           </div>
 
           {/* Quick Suggestion Strip */}
-          <div className="px-3 py-2 border-t border-slate-200/70 dark:border-slate-800/80 bg-white/75 dark:bg-slate-900/75 flex items-center gap-1.5 overflow-x-auto shrink-0">
+          <div className="px-3 py-2 border-t border-slate-200/70 dark:border-white/10 bg-white/80 dark:bg-slate-900/80 iv-chat-scroll flex items-center gap-1.5 overflow-x-auto shrink-0">
             {quickPrompts.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 disabled={isSending}
                 onClick={() => sendMessage(prompt)}
-                className="px-2.5 py-1 rounded-lg bg-emerald-50/90 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 text-[11px] font-semibold whitespace-nowrap transition-all duration-300 hover:scale-[1.03] cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 dark:bg-emerald-400/10 hover:bg-emerald-500/20 dark:hover:bg-emerald-400/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-400/20 text-[11px] font-semibold whitespace-nowrap transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-95 cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -522,7 +524,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
           {/* Input Bar */}
           <form
             onSubmit={handleSubmit}
-            className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 flex items-center gap-2 shrink-0"
+            className="p-3 border-t border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-slate-900/90 flex items-center gap-2 shrink-0"
           >
             <input
               ref={inputRef}
@@ -532,13 +534,13 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
               placeholder="Pergunte algo ou peça uma ação..."
               disabled={isSending}
               maxLength={1200}
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/90 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none transition-all min-h-[40px]"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-slate-800/90 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none transition-all min-h-[40px]"
             />
             <button
               type="submit"
               disabled={isSending || !inputText.trim()}
               aria-label="Enviar mensagem para LDS.IA"
-              className="w-10 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-sm transition-all duration-300 hover:scale-105 active:scale-95 disabled:opacity-45 disabled:hover:scale-100 cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/25 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg active:scale-95 disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:shadow-none cursor-pointer shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -553,7 +555,7 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
         title={isOpen ? 'Fechar LDS.IA' : 'LDS.IA — Assistente Inteligente'}
         aria-label={isOpen ? 'Fechar assistente LDS.IA' : 'Abrir assistente inteligente LDS.IA'}
         aria-expanded={isOpen}
-        className="group relative flex items-center justify-center w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-700/35 border border-emerald-500/70 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+        className="group relative flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-700 text-white shadow-2xl shadow-emerald-950/35 dark:shadow-black/65 border border-emerald-400/40 ring-1 ring-white/15 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-105 active:scale-95 cursor-pointer"
       >
         {/* Smooth pulsing emerald halo */}
         {!isOpen && (
@@ -563,7 +565,11 @@ export const LdsAssistant: React.FC<LdsAssistantProps> = ({
           />
         )}
         <span className="relative flex items-center justify-center">
-          {isOpen ? <X className="w-5 h-5" /> : <Bot className="w-6 h-6" />}
+          {isOpen ? (
+            <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90" />
+          ) : (
+            <Bot className="w-6 h-6 drop-shadow-xs" />
+          )}
         </span>
       </button>
     </div>

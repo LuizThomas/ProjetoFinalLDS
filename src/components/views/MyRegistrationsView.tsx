@@ -134,7 +134,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
       <div className="space-y-5 sm:space-y-6 iv-fade-up">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
               Minhas Inscrições
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
@@ -143,18 +143,18 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
           </div>
 
           {isStaff && (
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 self-start lg:self-auto">
+            <div className="flex items-center gap-1 p-1 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm self-start lg:self-auto">
               <button
                 type="button"
                 onClick={() => setViewMode('minhas')}
-                className="px-3.5 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs cursor-pointer whitespace-nowrap min-h-[36px]"
+                className="px-3.5 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 transition-all duration-300 ease-out cursor-pointer whitespace-nowrap min-h-[36px]"
               >
-                Minhas Inscrições ({myOwnInscricoes.length})
+                Minhas Inscrições (<span className="font-mono tabular-nums">{myOwnInscricoes.length}</span>)
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('gestao')}
-                className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap min-h-[36px]"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all duration-300 ease-out cursor-pointer whitespace-nowrap min-h-[36px]"
               >
                 {userRole === 'ADMINISTRADOR' ? 'Todas da Instituição' : 'Inscritos nos Meus Eventos'}
               </button>
@@ -163,9 +163,9 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
         </div>
 
         {myOwnInscricoes.length === 0 ? (
-          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 sm:p-12 text-center">
+          <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 sm:p-12 text-center">
             <TicketX className="w-10 h-10 sm:w-12 sm:h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <h3 className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
+            <h3 className="font-display text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
               Nenhuma inscrição ativa
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
@@ -183,10 +183,13 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
               return (
                 <div
                   key={`reg-${inscricao.id_inscricao}-${index}`}
-                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden"
+                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card hover:border-emerald-400/50 dark:hover:border-emerald-500/40 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 hover:shadow-2xl hover:shadow-slate-900/[0.08] dark:hover:shadow-black/50 hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group"
                 >
-                  <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 overflow-hidden">
-                    <EventBanner evento={evento || { titulo: inscricao.evento_titulo || '', id_evento: inscricao.evento_id || 0, modalidade: inscricao.evento_modalidade || 'Presencial' }} />
+                  <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-white/10 overflow-hidden">
+                    <EventBanner
+                      evento={evento || { titulo: inscricao.evento_titulo || '', id_evento: inscricao.evento_id || 0, modalidade: inscricao.evento_modalidade || 'Presencial' }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/20 pointer-events-none" />
 
                     <span
@@ -203,7 +206,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleFavorito(evento.id_evento)}
-                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 shadow-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
+                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs shadow-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 hover:scale-110 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
                         aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                       >
                         <Heart
@@ -276,7 +279,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
     <div className="space-y-5 sm:space-y-6 iv-fade-up">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
             Inscrições
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -287,18 +290,18 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <div className="flex items-center gap-1 p-1 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm">
             <button
               type="button"
               onClick={() => setViewMode('minhas')}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap min-h-[36px]"
+              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all duration-300 ease-out cursor-pointer whitespace-nowrap min-h-[36px]"
             >
-              Minhas Inscrições ({myOwnInscricoes.length})
+              Minhas Inscrições (<span className="font-mono tabular-nums">{myOwnInscricoes.length}</span>)
             </button>
             <button
               type="button"
               onClick={() => setViewMode('gestao')}
-              className="px-3.5 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs cursor-pointer whitespace-nowrap min-h-[36px]"
+              className="px-3.5 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 transition-all duration-300 ease-out cursor-pointer whitespace-nowrap min-h-[36px]"
             >
               {userRole === 'ADMINISTRADOR' ? 'Todas da Instituição' : 'Inscritos nos Meus Eventos'}
             </button>
@@ -314,7 +317,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                     : scopedEventosForFilter[0]?.id_evento;
                 if (targetId) onOpenAttendanceForEvent(targetId);
               }}
-              className="px-4 py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap"
+              className="px-4 py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer min-h-[42px] whitespace-nowrap"
             >
               <ClipboardCheck className="w-4 h-4" />
               <span>Ir para Controle de Presença</span>
@@ -324,7 +327,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-3.5 sm:p-4 flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
+      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/25 p-3.5 sm:p-4 flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
         <div className="relative flex-1 md:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -332,7 +335,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar participante, e-mail ou evento..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-600 text-slate-800 dark:text-slate-100 min-h-[40px]"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-slate-800 dark:text-slate-100 transition-all min-h-[40px]"
           />
         </div>
 
@@ -340,7 +343,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer min-h-[40px]"
+            className="px-3 py-2 text-xs rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer min-h-[40px]"
           >
             <option value="TODOS">
               {userRole === 'PROFESSOR' ? 'Todos os meus eventos' : 'Todos os eventos'}
@@ -352,7 +355,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
             ))}
           </select>
 
-          <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300 text-center whitespace-nowrap">
+          <span className="px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-white/10 text-xs font-semibold font-mono tabular-nums text-slate-700 dark:text-slate-300 text-center whitespace-nowrap">
             {roleFilteredInscricoes.length} inscrições
           </span>
         </div>
@@ -360,9 +363,9 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
 
       {/* Empty State */}
       {roleFilteredInscricoes.length === 0 ? (
-        <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 sm:p-12 text-center">
+        <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 sm:p-12 text-center">
           <Users className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-          <h3 className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
+          <h3 className="font-display text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
             Nenhuma inscrição encontrada
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
@@ -376,7 +379,7 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
             {roleFilteredInscricoes.map((insc) => (
               <div
                 key={`m-insc-staff-${insc.id_inscricao}`}
-                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-4 space-y-2.5"
+                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -430,10 +433,10 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
           </div>
 
           {/* Desktop Table (>= md) */}
-          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+          <div className="hidden md:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="px-5 py-3.5">Participante</th>
                     <th className="px-5 py-3.5">Evento</th>

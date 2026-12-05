@@ -81,7 +81,7 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
       {!embedded && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
               {userRole === 'ADMINISTRADOR' ? 'Gerenciar Eventos' : 'Meus Eventos'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
@@ -94,7 +94,7 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
           <button
             type="button"
             onClick={onOpenCreateModal}
-            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer min-h-[44px] whitespace-nowrap"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer min-h-[44px] whitespace-nowrap"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Criar Evento</span>
@@ -103,7 +103,7 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
       )}
 
       {/* Tabs with horizontal scroll on mobile */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto gap-2 sm:gap-6 -mx-1 px-1">
+      <div className="flex border-b border-slate-200/80 dark:border-white/10 overflow-x-auto gap-2 sm:gap-6 -mx-1 px-1">
         {(['Publicados', 'Ativos', 'Encerrados', 'Cancelados', 'Rascunhos'] as const).map((tab) => (
           <button
             key={tab}
@@ -127,7 +127,7 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
         {/* Mobile View */}
         <div className="sm:hidden space-y-3">
           {filteredEventos.length === 0 ? (
-            <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 p-8 text-center text-slate-400">
+            <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 text-center text-slate-400">
               <p className="font-semibold text-slate-600 dark:text-slate-300 text-xs">
                 Nenhum evento com status "{activeTab}" encontrado.
               </p>
@@ -136,22 +136,25 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
             filteredEventos.map((evento, index) => (
               <div
                 key={`m-prof-evt-${evento.id_evento}-${index}`}
-                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-3.5 space-y-3 transition-all duration-300"
+                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/25 p-3.5 space-y-3 transition-all duration-300 ease-out group"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-16 h-14 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shrink-0 overflow-hidden">
-                    <EventBanner evento={evento} />
+                  <div className="w-16 h-14 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 rounded-xl shrink-0 overflow-hidden">
+                    <EventBanner
+                      evento={evento}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-bold text-slate-900 dark:text-slate-50 text-sm leading-snug line-clamp-2">
                       {evento.titulo}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                       {evento.data_formatada || evento.data_inicio}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 mt-2">
                       {getStatusBadge(evento.status)}
-                      <span className="text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                      <span className="text-[11px] font-semibold font-mono tabular-nums text-slate-600 dark:text-slate-300">
                         {String(evento.inscritos_count || 0)} inscritos
                       </span>
                     </div>
@@ -192,10 +195,10 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
         </div>
 
         {/* Desktop View */}
-        <div className="hidden sm:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+        <div className="hidden sm:block bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-              <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-6 py-4">Evento</th>
                   <th className="px-6 py-4">Data</th>
@@ -204,7 +207,7 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
                   <th className="px-6 py-4 text-center">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                 {filteredEventos.length === 0 ? (
                   <tr>
                     <td
@@ -218,15 +221,18 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
                   filteredEventos.map((evento, index) => (
                     <tr
                       key={`prof-evt-${evento.id_evento}-${index}`}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors group"
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-4">
-                          <div className="w-16 h-12 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shrink-0 overflow-hidden">
-                            <EventBanner evento={evento} />
+                          <div className="w-16 h-12 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-white/10 rounded-lg shrink-0 overflow-hidden">
+                            <EventBanner
+                              evento={evento}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                            />
                           </div>
                           <div>
-                            <p className="font-bold text-slate-900 dark:text-slate-50 text-sm">
+                            <p className="font-bold text-slate-900 dark:text-slate-50 text-sm group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                               {evento.titulo}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -236,13 +242,13 @@ export const ProfessorEventsView: React.FC<ProfessorEventsViewProps> = ({
                         </div>
                       </td>
 
-                      <td className="px-6 py-4 text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="px-6 py-4 text-xs font-mono tabular-nums font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {evento.data_formatada || evento.data_inicio}
                       </td>
 
                       <td className="px-6 py-4 text-center">{getStatusBadge(evento.status)}</td>
 
-                      <td className="px-6 py-4 text-center font-bold tabular-nums text-slate-800 dark:text-slate-100 text-sm">
+                      <td className="px-6 py-4 text-center font-bold font-mono tabular-nums text-slate-800 dark:text-slate-100 text-sm">
                         {String(evento.inscritos_count || 0).padStart(2, '0')}
                       </td>
 

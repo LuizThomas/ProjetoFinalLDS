@@ -46,7 +46,7 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
           <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           <span>Serviço Oficial de Autenticidade Digital</span>
         </p>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
           Validador de Certificados IFCE Iventus
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
@@ -55,7 +55,7 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
         </p>
       </div>
 
-      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-lg p-5 sm:p-8">
+      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.05] dark:shadow-black/35 p-5 sm:p-8">
         <form onSubmit={handleVerificar} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -70,13 +70,13 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
                   setPesquisado(false);
                 }}
                 placeholder="Ex: IFCE-SC23-9F8A-7C21-BD3E-88A1"
-                className="flex-1 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm font-mono uppercase text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                className="flex-1 px-4 py-3 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white/90 dark:bg-slate-800/80 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm font-mono uppercase text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                 required
               />
               <button
                 type="submit"
                 disabled={isValidating}
-                className="w-full sm:w-auto px-6 py-3 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px] disabled:opacity-70 disabled:hover:scale-100 whitespace-nowrap"
+                className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px] disabled:opacity-70 disabled:hover:translate-y-0 whitespace-nowrap"
               >
                 {isValidating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -113,7 +113,7 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
       {pesquisado && (
         <div className="iv-fade-up">
           {resultado ? (
-            <div className="bg-emerald-50/80 dark:bg-emerald-950/45 backdrop-blur-md border border-emerald-300/90 dark:border-emerald-800/80 shadow-lg rounded-3xl p-5 sm:p-8 space-y-5">
+            <div className="bg-emerald-50/85 dark:bg-emerald-950/45 backdrop-blur-xl border border-emerald-300/90 dark:border-emerald-500/35 iv-zenith-card shadow-xl shadow-emerald-950/10 dark:shadow-black/40 rounded-3xl p-5 sm:p-8 space-y-5">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
                   <CheckCircle2 className="w-6 h-6" />
@@ -122,13 +122,13 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
                   <p className="text-xs font-extrabold text-emerald-800 dark:text-emerald-400 uppercase tracking-wide">
                     Documento Válido e Autêntico
                   </p>
-                  <h3 className="text-lg sm:text-xl font-bold text-emerald-950 dark:text-emerald-100">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-emerald-950 dark:text-emerald-100">
                     Certificado Oficial Registrado no IFCE
                   </h3>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white/85 dark:bg-slate-900/80 backdrop-blur-xs p-5 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/70 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white/85 dark:bg-slate-900/80 backdrop-blur-xs p-5 rounded-2xl border border-emerald-200/80 dark:border-white/10 text-xs">
                 <div>
                   <span className="text-slate-400 dark:text-slate-500 block font-medium">
                     Nome do Participante:
@@ -157,7 +157,7 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
                   <span className="text-slate-400 dark:text-slate-500 block font-medium">
                     Carga Horária Aprovada:
                   </span>
-                  <span className="font-bold tabular-nums text-emerald-700 dark:text-emerald-400 text-sm">
+                  <span className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 text-sm">
                     {resultado.carga_horaria || 20} Horas
                   </span>
                 </div>
@@ -188,7 +188,7 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
                 <button
                   type="button"
                   onClick={() => gerarCertificadoPDF(resultado)}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
                 >
                   <Download className="w-4 h-4" />
                   <span>Baixar Via Oficial em PDF</span>
@@ -196,11 +196,11 @@ export const CertificateValidatorView: React.FC<CertificateValidatorViewProps> =
               </div>
             </div>
           ) : (
-            <div className="bg-red-50/85 dark:bg-red-950/50 backdrop-blur-md border border-red-200/80 dark:border-red-800/80 shadow-sm rounded-3xl p-6 sm:p-8 text-center space-y-3">
+            <div className="bg-red-50/85 dark:bg-red-950/50 backdrop-blur-xl border border-red-200/80 dark:border-red-500/30 iv-zenith-card shadow-xl rounded-3xl p-6 sm:p-8 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
                 <XCircle className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-red-900 dark:text-red-200">
+              <h3 className="font-display text-lg font-bold text-red-900 dark:text-red-200">
                 Certificado Não Encontrado
               </h3>
               <p className="text-xs text-red-700 dark:text-red-300 max-w-md mx-auto leading-relaxed">

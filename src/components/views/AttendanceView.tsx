@@ -354,10 +354,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   return (
     <div className="space-y-5 sm:space-y-6 iv-fade-up">
       {/* Header + Event Selector */}
-      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-4 sm:p-6 space-y-4">
+      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
               Inscritos e Controle de Frequência
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -369,19 +369,19 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             type="button"
             onClick={handleBatchEmitirCertificados}
             disabled={!canManageAttendance || presentCount === 0 || isBatchIssuing}
-            className="w-full lg:w-auto justify-center px-4 py-2.5 bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 whitespace-nowrap"
+            className="w-full lg:w-auto justify-center px-4 py-2.5 bg-gradient-to-r from-slate-900 to-slate-800 dark:from-[#16a34a] dark:to-emerald-600 hover:from-slate-800 hover:to-slate-700 dark:hover:from-[#15803d] dark:hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/20 active:scale-[0.98] min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 whitespace-nowrap"
           >
             {isBatchIssuing ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Download className="w-4 h-4" />
             )}
-            <span>Emitir Certificados em Lote ({presentCount})</span>
+            <span>Emitir Certificados em Lote (<span className="font-mono tabular-nums">{presentCount}</span>)</span>
           </button>
         </div>
 
         {/* Event Selector Bar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end pt-3 border-t border-slate-100 dark:border-white/10">
           <div className="lg:col-span-6">
             <label
               htmlFor="attendance-event-select"
@@ -396,7 +396,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 const nextId = Number(e.target.value);
                 if (nextId) setSelectedEventId(nextId);
               }}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600 text-sm font-semibold text-slate-900 dark:text-slate-100 outline-none cursor-pointer min-h-[44px]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm font-semibold text-slate-900 dark:text-slate-100 outline-none transition-all cursor-pointer min-h-[44px]"
             >
               {sortedEventos.length === 0 && <option value="">Nenhum evento disponível</option>}
               {sortedEventos.map((ev) => {
@@ -411,8 +411,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           </div>
 
           {activeEvento && (
-            <div className="lg:col-span-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 min-h-[44px]">
-              <span className="inline-flex items-center gap-1.5 font-medium">
+            <div className="lg:col-span-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 min-h-[44px]">
+              <span className="inline-flex items-center gap-1.5 font-medium font-mono tabular-nums">
                 <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 {activeEvento.data_formatada || activeEvento.data_inicio}
               </span>
@@ -463,16 +463,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         <button
           type="button"
           onClick={() => setAttendanceFilter('TODOS')}
-          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
             attendanceFilter === 'TODOS'
-              ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-400 dark:border-slate-600'
-              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300'
+              ? 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-400 dark:border-slate-500'
+              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
           }`}
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Total Inscritos
           </span>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-50 tabular-nums mt-1">
+          <p className="text-2xl font-extrabold font-mono text-slate-900 dark:text-slate-50 tabular-nums mt-1">
             {totalCount}
           </p>
         </button>
@@ -480,16 +480,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         <button
           type="button"
           onClick={() => setAttendanceFilter('PRESENTES')}
-          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
             attendanceFilter === 'PRESENTES'
-              ? 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700'
-              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-300'
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-500/60'
+              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-emerald-300 dark:hover:border-emerald-500/40'
           }`}
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Presentes
           </span>
-          <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums mt-1">
+          <p className="text-2xl font-extrabold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums mt-1">
             {presentCount}
           </p>
         </button>
@@ -497,16 +497,16 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         <button
           type="button"
           onClick={() => setAttendanceFilter('AUSENTES')}
-          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
             attendanceFilter === 'AUSENTES'
-              ? 'bg-red-50/90 dark:bg-red-950/60 border-red-300 dark:border-red-800'
-              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-red-300'
+              ? 'bg-red-50/90 dark:bg-red-950/60 border-red-300 dark:border-red-600/60'
+              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-red-300 dark:hover:border-red-500/40'
           }`}
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Ausentes
           </span>
-          <p className="text-2xl font-extrabold text-red-600 dark:text-red-400 tabular-nums mt-1">
+          <p className="text-2xl font-extrabold font-mono text-red-600 dark:text-red-400 tabular-nums mt-1">
             {absentCount}
           </p>
         </button>
@@ -514,24 +514,24 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         <button
           type="button"
           onClick={() => setAttendanceFilter('PENDENTES')}
-          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+          className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-xl iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
             attendanceFilter === 'PENDENTES'
-              ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700'
-              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-amber-300'
+              ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-500/60'
+              : 'bg-white/80 dark:bg-slate-900/75 border-slate-200/80 dark:border-white/10 hover:border-amber-300 dark:hover:border-amber-500/40'
           }`}
         >
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Não Registrados
           </span>
-          <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums mt-1">
+          <p className="text-2xl font-extrabold font-mono text-amber-700 dark:text-amber-400 tabular-nums mt-1">
             {pendingCount}
           </p>
         </button>
       </div>
 
       {/* Roster Panel */}
-      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -539,7 +539,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por nome, e-mail ou matrícula..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-emerald-600 outline-none transition-all min-h-[40px]"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50/80 dark:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all min-h-[40px]"
             />
           </div>
 
@@ -614,7 +614,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               return (
                 <div
                   key={`m-att-${inscricao.id_inscricao}`}
-                  className="bg-white/70 dark:bg-slate-800/60 backdrop-blur-xs rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs hover:shadow-md transition-all duration-300 p-4 space-y-3"
+                  className="bg-white/80 dark:bg-slate-800/60 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-lg shadow-slate-900/[0.04] dark:shadow-black/25 hover:shadow-xl transition-all duration-300 ease-out p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -723,7 +723,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         {!isLoadingRoster && !rosterError && filteredInscritos.length > 0 && (
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-              <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3.5">Participante</th>
                   <th className="px-5 py-3.5">Matrícula / Registro</th>
@@ -732,7 +732,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   <th className="px-5 py-3.5 text-right">Certificado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                 {filteredInscritos.map((inscricao) => {
                   const state = getAttendanceState(inscricao.id_inscricao);
                   const isSaving = savingId === inscricao.id_inscricao;

@@ -36,6 +36,7 @@ import {
   cancelEventInscription,
   createEvent,
   getEventInscriptionsForAttendance,
+  getGlobalRanking,
   getWorkspaceDataForUser,
   inscribeInEvent,
   issueCertificate,
@@ -347,7 +348,9 @@ apiRouter.patch('/profile', async (req: Request, res: Response) => {
       materias: req.body?.materias,
       foto_perfil: req.body?.foto_perfil,
     });
-    return res.status(200).json({ success: true, user: updatedUser });
+    const ranking = await getGlobalRanking();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.status(200).json({ success: true, user: updatedUser, ranking });
   } catch (err: any) {
     return sendError(res, err, 'Erro ao atualizar perfil.');
   }
@@ -372,9 +375,25 @@ apiRouter.get('/workspace', async (req: Request, res: Response) => {
   try {
     const authUser = await requireAuthenticatedUser(req);
     const snapshot = await getWorkspaceDataForUser(authUser);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     return res.status(200).json({ success: true, ...snapshot });
   } catch (err: any) {
     return sendError(res, err, 'Erro ao carregar dados do ambiente.');
+  }
+});
+
+apiRouter.get('/ranking', async (req: Request, res: Response) => {
+  try {
+    await requireAuthenticatedUser(req);
+    const ranking = await getGlobalRanking();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.status(200).json({
+      success: true,
+      ranking,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    return sendError(res, err, 'Erro ao carregar ranking global.');
   }
 });
 

@@ -63,7 +63,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {/* Header and Action Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
             {viewMode === 'gestao'
               ? userRole === 'ADMINISTRADOR'
                 ? 'Eventos · Gestão Global'
@@ -81,13 +81,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap">
           {canManageEvents && (
-            <div className="flex items-center gap-1 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md p-1 rounded-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs text-xs font-semibold shrink-0">
+            <div className="flex items-center gap-1 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-1 rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm text-xs font-semibold shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode('catalogo')}
-                className={`px-3 py-1.5 rounded-lg transition-all duration-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out flex items-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[36px] ${
                   viewMode === 'catalogo'
-                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
+                    ? 'bg-emerald-600 text-white shadow-sm font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -97,9 +97,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('gestao')}
-                className={`px-3 py-1.5 rounded-lg transition-all duration-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out flex items-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[36px] ${
                   viewMode === 'gestao'
-                    ? 'bg-emerald-600 text-white shadow-xs font-bold'
+                    ? 'bg-emerald-600 text-white shadow-sm font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -113,7 +113,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             <button
               type="button"
               onClick={onOpenCreateModal}
-              className="px-4 py-2 bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer min-h-[42px] whitespace-nowrap"
+              className="px-4 py-2 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer min-h-[42px] whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Criar Evento</span>
@@ -124,24 +124,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* Filter Controls for Catalog Mode */}
       {viewMode === 'catalogo' && (
-        <div className="flex items-center gap-1.5 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md p-1 rounded-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs text-xs font-semibold overflow-x-auto max-w-full w-fit">
+        <div className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-1 rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm text-xs font-semibold overflow-x-auto max-w-full w-fit">
           <button
             type="button"
             onClick={() => setFilterModalidade('TODOS')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
               filterModalidade === 'TODOS'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
-            Todos ({visibleEventos.length})
+            Todos (<span className="font-mono tabular-nums">{visibleEventos.length}</span>)
           </button>
           <button
             type="button"
             onClick={() => setFilterModalidade('Presencial')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
               filterModalidade === 'Presencial'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
@@ -150,9 +150,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterModalidade('Online')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
               filterModalidade === 'Online'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
@@ -161,14 +161,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterModalidade('FAVORITOS')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] ${
+            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] ${
               filterModalidade === 'FAVORITOS'
-                ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs font-bold'
+                ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'
             }`}
           >
             <Heart className="w-3.5 h-3.5 fill-current" />
-            <span>Favoritos ({favoritos.length})</span>
+            <span>Favoritos (<span className="font-mono tabular-nums">{favoritos.length}</span>)</span>
           </button>
         </div>
       )}
@@ -188,9 +188,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         <>
           {/* Grid of Event Cards */}
           {filteredEventos.length === 0 ? (
-            <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 sm:p-12 text-center">
+            <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-dashed border-slate-300/90 dark:border-white/15 shadow-lg p-8 sm:p-12 text-center">
               <Calendar className="w-10 h-10 sm:w-12 sm:h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-              <h3 className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
+              <h3 className="font-display text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
                 Nenhum evento encontrado
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
@@ -208,13 +208,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             return (
               <div
                 key={`cat-${evento.id_evento}-${index}`}
-                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group"
+                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card hover:border-emerald-400/50 dark:hover:border-emerald-500/40 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 hover:shadow-2xl hover:shadow-slate-900/[0.08] dark:hover:shadow-black/50 hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group"
               >
                 {/* Event Artwork */}
-                <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 overflow-hidden">
+                <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-white/10 overflow-hidden">
                   <EventBanner
                     evento={evento}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/20 pointer-events-none" />
 
@@ -272,7 +272,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        <span className="truncate">
+                        <span className="truncate font-mono tabular-nums">
                           {evento.data_formatada || evento.data_inicio}
                         </span>
                       </div>
@@ -282,7 +282,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       </div>
                       <div className="flex items-center gap-2 tabular-nums">
                         <Users className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        <span>{evento.inscritos_count || 0} inscritos</span>
+                        <span className="font-mono tabular-nums">{evento.inscritos_count || 0}</span>
+                        <span>inscritos</span>
                         {evento.organizador_nome && (
                           <>
                             <span>·</span>
@@ -294,12 +295,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   </div>
 
                   {/* Card Actions */}
-                  <div className="pt-3.5 mt-3 sm:pt-4 sm:mt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                  <div className="pt-3.5 mt-3 sm:pt-4 sm:mt-4 border-t border-slate-100 dark:border-white/10 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onOpenDetails(evento)}
-                        className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1"
+                        className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1 transition-colors"
                       >
                         <span>Ver detalhes</span>
                         <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
@@ -313,7 +314,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onQuickInscrever(evento.id_evento)}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] shadow-xs cursor-pointer min-h-[34px] whitespace-nowrap"
+                          className="px-3.5 py-1.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-semibold rounded-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-600/25 active:scale-[0.98] shadow-xs cursor-pointer min-h-[34px] whitespace-nowrap"
                         >
                           Inscrever-se
                         </button>
@@ -325,7 +326,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     </div>
 
                     {canEdit && (onOpenAttendanceForEvent || onOpenEditModal) && (
-                      <div className="pt-2 border-t border-slate-100/80 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                      <div className="pt-2 border-t border-slate-100/80 dark:border-white/10 flex items-center justify-between gap-2">
                         <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                           Gestão do evento
                         </span>
