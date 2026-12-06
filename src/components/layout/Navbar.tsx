@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   ChevronDown,
@@ -10,8 +10,6 @@ import {
   Check,
   Menu,
   X,
-  PanelLeftClose,
-  PanelLeft,
 } from 'lucide-react';
 import { Logo } from '../common/Logo';
 import { ThemeToggle } from '../common/ThemeToggle';
@@ -28,8 +26,6 @@ interface NavbarProps {
   demoMode?: boolean;
   onToggleMobileMenu?: () => void;
   isMobileMenuOpen?: boolean;
-  onToggleCollapseDesktop?: () => void;
-  isCollapsedDesktop?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -43,11 +39,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   demoMode = false,
   onToggleMobileMenu,
   isMobileMenuOpen = false,
-  onToggleCollapseDesktop,
-  isCollapsedDesktop = false,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dropdownOpen]);
 
   const demoProfiles: { label: string; role: PerfilUsuario; user: Usuario; icon: any }[] = [
     {
@@ -101,22 +104,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {onToggleCollapseDesktop && (
-            <button
-              type="button"
-              onClick={onToggleCollapseDesktop}
-              className="hidden lg:flex p-2 -ml-1 text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-              title={isCollapsedDesktop ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-              aria-label={isCollapsedDesktop ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-            >
-              {isCollapsedDesktop ? (
-                <PanelLeft className="w-5 h-5" />
-              ) : (
-                <PanelLeftClose className="w-5 h-5" />
-              )}
-            </button>
-          )}
-
           <Logo size="md" showText={false} />
         </div>
 
@@ -131,6 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Pesquisar eventos acadêmicos..."
+              aria-label="Pesquisar eventos acadêmicos"
               className="w-full pl-10 pr-16 py-2 bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.09] focus:bg-white dark:focus:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl border border-slate-200/60 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all duration-300"
             />
             {searchTerm && (
@@ -189,6 +177,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => setDropdownOpen(!dropdownOpen)}
+              aria-expanded={dropdownOpen}
+              aria-haspopup="menu"
+              aria-label={`Menu da conta de ${currentUser.nome}`}
               className="flex items-center gap-2 p-1 sm:p-1.5 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all duration-300 hover:scale-[1.01] border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700/80 focus:outline-none cursor-pointer min-h-[42px]"
             >
               <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 flex items-center justify-center border border-emerald-200 dark:border-emerald-800 overflow-hidden font-bold text-xs shrink-0">
@@ -323,6 +314,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Pesquisar eventos acadêmicos..."
+              aria-label="Pesquisar eventos acadêmicos"
               autoFocus
               className="w-full pl-9 pr-9 py-2.5 bg-slate-100 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-900 outline-none min-h-[42px]"
             />
@@ -330,6 +322,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
+                aria-label="Limpar pesquisa"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
                 <X className="w-4 h-4" />

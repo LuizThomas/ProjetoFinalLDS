@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 
 export interface EmailSendResult {
   sent: boolean;
-  provider: 'smtp' | 'resend' | 'ethereal_test';
+  provider: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
   messageId?: string;
   previewUrl?: string;
 }
@@ -17,7 +17,9 @@ function isProductionEnv(): boolean {
 }
 
 export function resolvePublicBaseUrl(requestBaseUrl?: string): string {
-  const envAppUrl = process.env.APP_URL?.trim().replace(/\/+$/, '');
+  const envAppUrl = (process.env.APP_URL || process.env.VITE_APP_URL)
+    ?.trim()
+    .replace(/\/+$/, '');
   if (envAppUrl && !envAppUrl.includes('MY_APP_URL') && !isLocalOrigin(envAppUrl)) {
     return envAppUrl;
   }
@@ -79,23 +81,23 @@ function buildVerificationEmailHtml(params: {
   expiresInHours: number;
 }): { subject: string; text: string; html: string } {
   const { nome, verifyUrl, verificationCode, expiresInHours } = params;
-  const subject = `${verificationCode} — Confirme seu e-mail no IFCE Iventus`;
+  const subject = `${verificationCode} — Confirme seu cadastro no Projeto-LDS | IFCE Iventus`;
 
   const text = [
     `Olá, ${nome}!`,
     '',
-    'Recebemos seu cadastro como aluno/participante no sistema de eventos científicos IFCE Iventus.',
-    'Para ativar sua conta e liberar o acesso às inscrições e certificados, utilize o código de verificação abaixo ou acesse o link de confirmação:',
+    'Recebemos seu cadastro como aluno/participante na plataforma Projeto-LDS — IFCE Iventus.',
+    'Para ativar sua conta e liberar o acesso às inscrições, eventos e certificados digitais, clique no link abaixo ou informe o código de 6 dígitos:',
+    '',
+    `LINK DE ATIVAÇÃO: ${verifyUrl}`,
     '',
     `CÓDIGO DE VERIFICAÇÃO: ${verificationCode}`,
     '',
-    `LINK DE CONFIRMAÇÃO: ${verifyUrl}`,
-    '',
-    `Este código e link são exclusivos, de uso único e expiram em ${expiresInHours} horas.`,
+    `Aviso de segurança: este link e código são exclusivos, de uso único e expiram em ${expiresInHours} horas.`,
     'Se você não solicitou este cadastro, ignore esta mensagem com segurança.',
     '',
     'Atenciosamente,',
-    'Equipe IFCE Iventus — Instituto Federal do Ceará',
+    'Projeto-LDS · IFCE Iventus — Instituto Federal do Ceará',
   ].join('\n');
 
   const html = `
@@ -104,55 +106,56 @@ function buildVerificationEmailHtml(params: {
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Confirmação de Cadastro — IFCE Iventus</title>
       </head>
       <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
           <tr>
             <td align="center">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05);">
                 <tr>
                   <td style="background-color:#15803d;padding:24px 32px;color:#ffffff;">
-                    <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">IFCE Iventus</div>
-                    <div style="font-size:12px;color:#dcfce7;margin-top:4px;">Sistema de Eventos Científicos e Acadêmicos</div>
+                    <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">IFCE Iventus · Projeto-LDS</div>
+                    <div style="font-size:12px;color:#dcfce7;margin-top:4px;">Plataforma de Eventos Científicos e Acadêmicos</div>
                   </td>
                 </tr>
                 <tr>
                   <td style="padding:32px;">
-                    <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#0f172a;">Confirme seu endereço de e-mail</h1>
+                    <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#0f172a;">Confirme sua conta acadêmica</h1>
                     <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#475569;">
                       Olá, <strong style="color:#0f172a;">${escapeHtml(nome)}</strong>!
                     </p>
-                    <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#475569;">
-                      Seu cadastro como participante no <strong>IFCE Iventus</strong> foi registrado. Digite o código de 6 dígitos na tela do aplicativo ou clique no botão abaixo para ativar sua conta:
+                    <p style="margin:0 0 22px 0;font-size:14px;line-height:1.6;color:#475569;">
+                      Seu cadastro como participante no <strong>Projeto-LDS / IFCE Iventus</strong> foi criado. Para ativar seu acesso e liberar inscrições e certificados, clique no botão abaixo ou utilize o código de 6 dígitos na tela de verificação:
                     </p>
+
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px 0;">
+                      <tr>
+                        <td align="center" style="border-radius:10px;background-color:#16a34a;">
+                          <a href="${verifyUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">
+                            Confirmar Minha Conta
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
 
                     <div style="margin:0 0 24px 0;padding:18px;background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;text-align:center;">
                       <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">
-                        Código de Verificação
+                        Código Alternativo de 6 Dígitos
                       </div>
                       <div style="font-size:30px;font-weight:800;letter-spacing:0.22em;color:#14532d;font-family:monospace;">
                         ${escapeHtml(verificationCode)}
                       </div>
                     </div>
 
-                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px 0;">
-                      <tr>
-                        <td style="border-radius:10px;background-color:#16a34a;">
-                          <a href="${verifyUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">
-                            Confirmar meu e-mail
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-
                     <p style="margin:0 0 10px 0;font-size:12px;line-height:1.5;color:#64748b;">
-                      Caso o botão acima não funcione, copie e cole o endereço abaixo no navegador:
+                      Caso o botão acima não funcione, copie e cole este link no navegador:
                     </p>
                     <p style="margin:0 0 24px 0;padding:12px;background-color:#f1f5f9;border-radius:8px;font-size:12px;word-break:break-all;color:#334155;font-family:monospace;">
                       ${verifyUrl}
                     </p>
-                    <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;border-top:1px solid #e2e8f0;padding-top:16px;">
-                      Este código e link são válidos por <strong>${expiresInHours} horas</strong> e podem ser utilizados apenas uma vez. Caso você não tenha realizado este cadastro, desconsidere esta mensagem.
+                    <p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;border-top:1px solid #e2e8f0;padding-top:16px;">
+                      <strong>Aviso de segurança:</strong> este link e código são pessoais, de uso único e expiram em <strong>${expiresInHours} horas</strong>. Se você não realizou este cadastro no IFCE Iventus, ignore esta mensagem com segurança.
                     </p>
                   </td>
                 </tr>
@@ -338,35 +341,52 @@ async function dispatchEmail(params: {
     throw err;
   }
 
-  if (!cachedEtherealAccount) {
-    cachedEtherealAccount = await nodemailer.createTestAccount();
+  try {
+    if (!cachedEtherealAccount) {
+      cachedEtherealAccount = await nodemailer.createTestAccount();
+    }
+
+    const testTransporter = nodemailer.createTransport({
+      host: cachedEtherealAccount.smtp.host,
+      port: cachedEtherealAccount.smtp.port,
+      secure: cachedEtherealAccount.smtp.secure,
+      auth: {
+        user: cachedEtherealAccount.user,
+        pass: cachedEtherealAccount.pass,
+      },
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+    });
+
+    const info = await testTransporter.sendMail({
+      from: `IFCE Iventus <${cachedEtherealAccount.user}>`,
+      to: toEmail,
+      subject,
+      text,
+      html,
+    });
+
+    const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;
+    if (previewUrl) {
+      console.info(`[EMAIL DEV - ETHEREAL PREVIEW] Para: ${toEmail} -> ${previewUrl}`);
+    }
+    return {
+      sent: true,
+      provider: 'ethereal_test',
+      messageId: info.messageId,
+      previewUrl,
+    };
+  } catch (etherealErr: any) {
+    console.warn(
+      '[EMAIL DEV FALLBACK] Sandbox Ethereal indisponível neste ambiente. Verifique o link e código impressos acima no console.',
+      etherealErr?.message || ''
+    );
+    return {
+      sent: true,
+      provider: 'console_dev',
+      messageId: `dev-${Date.now()}`,
+    };
   }
-
-  const testTransporter = nodemailer.createTransport({
-    host: cachedEtherealAccount.smtp.host,
-    port: cachedEtherealAccount.smtp.port,
-    secure: cachedEtherealAccount.smtp.secure,
-    auth: {
-      user: cachedEtherealAccount.user,
-      pass: cachedEtherealAccount.pass,
-    },
-  });
-
-  const info = await testTransporter.sendMail({
-    from: `IFCE Iventus <${cachedEtherealAccount.user}>`,
-    to: toEmail,
-    subject,
-    text,
-    html,
-  });
-
-  const previewUrl = nodemailer.getTestMessageUrl(info) || undefined;
-  return {
-    sent: true,
-    provider: 'ethereal_test',
-    messageId: info.messageId,
-    previewUrl,
-  };
 }
 
 export async function sendVerificationEmail(params: {
@@ -378,7 +398,22 @@ export async function sendVerificationEmail(params: {
 }): Promise<EmailSendResult> {
   const { toEmail, nome, rawToken, verificationCode, baseUrl } = params;
   const origin = resolvePublicBaseUrl(baseUrl);
-  const verifyUrl = `${origin}/?verify_token=${encodeURIComponent(rawToken)}`;
+  const verifyUrl = `${origin}/verify-email?token=${encodeURIComponent(rawToken)}`;
+
+  if (getConfiguredEmailProvider() === 'ethereal_sandbox' && !isProductionEnv()) {
+    console.info(
+      [
+        '',
+        '================ [EMAIL DEV - CONFIRMAÇÃO DE CADASTRO] ================',
+        `Para: ${toEmail}`,
+        `Nome: ${nome}`,
+        `Código (6 dígitos): ${verificationCode}`,
+        `Link de ativação: ${verifyUrl}`,
+        '=======================================================================',
+        '',
+      ].join('\n')
+    );
+  }
 
   const { subject, text, html } = buildVerificationEmailHtml({
     nome,
@@ -400,6 +435,20 @@ export async function sendPasswordResetEmail(params: {
   const { toEmail, nome, rawToken, resetCode, baseUrl } = params;
   const origin = resolvePublicBaseUrl(baseUrl);
   const resetUrl = `${origin}/?reset_token=${encodeURIComponent(rawToken)}`;
+
+  if (getConfiguredEmailProvider() === 'ethereal_sandbox' && !isProductionEnv()) {
+    console.info(
+      [
+        '',
+        '================ [EMAIL DEV - RECUPERAÇÃO DE SENHA] ===================',
+        `Para: ${toEmail}`,
+        `Código (6 dígitos): ${resetCode}`,
+        `Link de redefinição: ${resetUrl}`,
+        '=======================================================================',
+        '',
+      ].join('\n')
+    );
+  }
 
   const { subject, text, html } = buildPasswordResetEmailHtml({
     nome,

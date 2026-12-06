@@ -1,4 +1,12 @@
-import { Certificado, Evento, Inscricao, LeaderboardEntry, Usuario } from '../types/index.js';
+import {
+  BadgeFamilyId,
+  CategoriaEvento,
+  Certificado,
+  Evento,
+  EventoFeedback,
+  Inscricao,
+  Usuario,
+} from '../types/index.js';
 
 export type DivisionId =
   | 'BRONZE'
@@ -34,10 +42,106 @@ export interface InsigniaItem {
   tier: 'emerald' | 'amber' | 'sky' | 'violet';
 }
 
+export interface CategoryProgressItem {
+  categoria: CategoriaEvento;
+  label: string;
+  completedHours: number;
+  targetHours: number;
+  missingHours: number;
+  percent: number;
+  eventsCount: number;
+}
+
+export type BadgeTrack =
+  | 'Trilha Científica'
+  | 'Engajamento'
+  | 'Pontualidade & Feedback';
+
+export interface AcademicBadge {
+  id: string;
+  track: BadgeTrack;
+  title: string;
+  description: string;
+  criterion: string;
+  unlocked: boolean;
+  current: number;
+  target: number;
+  iconKey:
+    | 'flask'
+    | 'microscope'
+    | 'award'
+    | 'compass'
+    | 'flame'
+    | 'book'
+    | 'clock'
+    | 'star'
+    | 'message';
+}
+
+export interface PassportStamp {
+  categoria: CategoriaEvento;
+  title: string;
+  subtitle: string;
+  stamped: boolean;
+  eventTitle?: string;
+  stampedAt?: string;
+  horas: number;
+}
+
+export interface AcademicPassportSummary {
+  stamps: PassportStamp[];
+  completedCount: number;
+  totalCount: number;
+  isJourneyComplete: boolean;
+  totalHoras: number;
+}
+
+export type BadgeShape = 'hexagon' | 'square' | 'circle';
+export type BadgeEmblemType =
+  | 'quill'
+  | 'torch'
+  | 'helmet_cap'
+  | 'book'
+  | 'spartan'
+  | 'atom'
+  | 'star_seal';
+
+export interface BadgeRankTier {
+  rank: number; // 1..8
+  roman: 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI' | 'VII' | 'VIII';
+  threshold: number;
+  unlocked: boolean;
+  requirementLabel: string;
+}
+
+export interface BadgeFamily {
+  id: BadgeFamilyId;
+  name: string;
+  title: string;
+  description: string;
+  unitLabel: string;
+  shape: BadgeShape;
+  emblemType: BadgeEmblemType;
+  currentValue: number;
+  unlockedRank: number; // 0 if none unlocked, 1..8 highest unlocked rank
+  nextTarget: number | null;
+  progressToNextPercent: number;
+  ranks: BadgeRankTier[];
+}
+
+export interface CardBadgeSlot {
+  slotIndex: number; // 0..4
+  family: BadgeFamily | null;
+  displayRank: number; // 0 if locked/empty, 1..8 if unlocked
+  isPinned: boolean;
+}
+
 export interface GamificationSummary {
   xpTotal: number;
   xpFromCertificates: number;
   xpFromAttendance: number;
+  xpFromFeedback: number;
+  feedbackCount: number;
   level: number;
   xpInLevel: number;
   xpPerLevel: number;
@@ -50,12 +154,54 @@ export interface GamificationSummary {
   certificadosLiberados: number;
   horasComplementares: number;
   streak: number;
-  rankGeral: number;
-  totalRankedUsers: number;
-  rankDivisao: number;
-  totalUsersInDivision: number;
   insignias: [InsigniaItem, InsigniaItem];
+  categoryHours: CategoryProgressItem[];
+  badges: AcademicBadge[];
+  badgeFamilies: BadgeFamily[];
+  cardBadgeSlots: CardBadgeSlot[];
+  hasCustomCardBadges: boolean;
+  passport: AcademicPassportSummary;
 }
+
+export const ACADEMIC_CATEGORIES: CategoriaEvento[] = [
+  'Ensino',
+  'Pesquisa',
+  'Extensão',
+  'Workshop',
+];
+
+export const CATEGORY_TARGETS: Record<CategoriaEvento, number> = {
+  Ensino: 40,
+  Pesquisa: 40,
+  Extensão: 40,
+  Workshop: 20,
+};
+
+export const CATEGORY_META: Record<
+  CategoriaEvento,
+  { label: string; stampTitle: string; stampSubtitle: string }
+> = {
+  Ensino: {
+    label: 'Ensino',
+    stampTitle: 'Eixo Ensino',
+    stampSubtitle: 'Semanas Acadêmicas & Palestras',
+  },
+  Pesquisa: {
+    label: 'Pesquisa',
+    stampTitle: 'Eixo Pesquisa',
+    stampSubtitle: 'Mostras, Simpósios & Artigos',
+  },
+  Extensão: {
+    label: 'Extensão',
+    stampTitle: 'Eixo Extensão',
+    stampSubtitle: 'Impacto Social & Lideranças',
+  },
+  Workshop: {
+    label: 'Workshops',
+    stampTitle: 'Eixo Workshops',
+    stampSubtitle: 'Minicursos & Oficinas Práticas',
+  },
+};
 
 export const DIVISIONS: DivisionDefinition[] = [
   {
@@ -65,14 +211,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 0,
     maxXp: 299,
     frameDescription: 'Moldura cobre & bronze forjado',
-    outerBorderGradient:
-      'from-[#9a5022] via-[#f0b27a] to-[#6e3410]',
-    innerSurfaceGradient:
-      'from-[#28160c] via-[#1b100a] to-[#0f0805]',
-    headerGradient:
-      'from-[#7d3d16] via-[#c77940] to-[#6a310f]',
-    centralBandGradient:
-      'from-[#170d08] via-[#2e1a0f] to-[#120905]',
+    outerBorderGradient: 'from-[#9a5022] via-[#f0b27a] to-[#6e3410]',
+    innerSurfaceGradient: 'from-[#28160c] via-[#1b100a] to-[#0f0805]',
+    headerGradient: 'from-[#7d3d16] via-[#c77940] to-[#6a310f]',
+    centralBandGradient: 'from-[#170d08] via-[#2e1a0f] to-[#120905]',
     glowShadow: 'shadow-[0_22px_55px_-14px_rgba(199,121,64,0.48)]',
     accentText: 'text-amber-300',
     badgeText: 'text-amber-100',
@@ -88,14 +230,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 300,
     maxXp: 699,
     frameDescription: 'Moldura metálica prateada escovada',
-    outerBorderGradient:
-      'from-[#64748b] via-[#f8fafc] to-[#475569]',
-    innerSurfaceGradient:
-      'from-[#172030] via-[#0f1622] to-[#090d16]',
-    headerGradient:
-      'from-[#334155] via-[#94a3b8] to-[#475569]',
-    centralBandGradient:
-      'from-[#0d1424] via-[#1e293b] to-[#090d16]',
+    outerBorderGradient: 'from-[#64748b] via-[#f8fafc] to-[#475569]',
+    innerSurfaceGradient: 'from-[#172030] via-[#0f1622] to-[#090d16]',
+    headerGradient: 'from-[#334155] via-[#94a3b8] to-[#475569]',
+    centralBandGradient: 'from-[#0d1424] via-[#1e293b] to-[#090d16]',
     glowShadow: 'shadow-[0_22px_55px_-14px_rgba(148,163,184,0.5)]',
     accentText: 'text-slate-100',
     badgeText: 'text-white',
@@ -111,14 +249,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 700,
     maxXp: 1299,
     frameDescription: 'Moldura dourada solar brilhante',
-    outerBorderGradient:
-      'from-[#a16207] via-[#fef08a] to-[#b45309]',
-    innerSurfaceGradient:
-      'from-[#261b06] via-[#191204] to-[#0f0b02]',
-    headerGradient:
-      'from-[#854d0e] via-[#eab308] to-[#78350f]',
-    centralBandGradient:
-      'from-[#191103] via-[#2e2006] to-[#120b02]',
+    outerBorderGradient: 'from-[#a16207] via-[#fef08a] to-[#b45309]',
+    innerSurfaceGradient: 'from-[#261b06] via-[#191204] to-[#0f0b02]',
+    headerGradient: 'from-[#854d0e] via-[#eab308] to-[#78350f]',
+    centralBandGradient: 'from-[#191103] via-[#2e2006] to-[#120b02]',
     glowShadow: 'shadow-[0_22px_60px_-14px_rgba(234,179,8,0.52)]',
     accentText: 'text-yellow-300',
     badgeText: 'text-amber-50',
@@ -134,14 +268,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 1300,
     maxXp: 2099,
     frameDescription: 'Moldura ciano-platinado cristalino',
-    outerBorderGradient:
-      'from-[#0891b2] via-[#cffafe] to-[#0d9488]',
-    innerSurfaceGradient:
-      'from-[#0c232b] via-[#081920] to-[#050f14]',
-    headerGradient:
-      'from-[#0e7490] via-[#22d3ee] to-[#0f766e]',
-    centralBandGradient:
-      'from-[#06181f] via-[#0e2d38] to-[#051015]',
+    outerBorderGradient: 'from-[#0891b2] via-[#cffafe] to-[#0d9488]',
+    innerSurfaceGradient: 'from-[#0c232b] via-[#081920] to-[#050f14]',
+    headerGradient: 'from-[#0e7490] via-[#22d3ee] to-[#0f766e]',
+    centralBandGradient: 'from-[#06181f] via-[#0e2d38] to-[#051015]',
     glowShadow: 'shadow-[0_22px_60px_-14px_rgba(34,211,238,0.5)]',
     accentText: 'text-cyan-300',
     badgeText: 'text-cyan-50',
@@ -157,14 +287,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 2100,
     maxXp: 3199,
     frameDescription: 'Moldura azul-safira prismática',
-    outerBorderGradient:
-      'from-[#1d4ed8] via-[#bfdbfe] to-[#4f46e5]',
-    innerSurfaceGradient:
-      'from-[#0e183a] via-[#091128] to-[#060a1a]',
-    headerGradient:
-      'from-[#1e40af] via-[#3b82f6] to-[#3730a3]',
-    centralBandGradient:
-      'from-[#080f26] via-[#16234f] to-[#070b1c]',
+    outerBorderGradient: 'from-[#1d4ed8] via-[#bfdbfe] to-[#4f46e5]',
+    innerSurfaceGradient: 'from-[#0e183a] via-[#091128] to-[#060a1a]',
+    headerGradient: 'from-[#1e40af] via-[#3b82f6] to-[#3730a3]',
+    centralBandGradient: 'from-[#080f26] via-[#16234f] to-[#070b1c]',
     glowShadow: 'shadow-[0_22px_65px_-14px_rgba(59,130,246,0.56)]',
     accentText: 'text-sky-300',
     badgeText: 'text-blue-50',
@@ -180,14 +306,10 @@ export const DIVISIONS: DivisionDefinition[] = [
     minXp: 3200,
     maxXp: null,
     frameDescription: 'Moldura roxo-real & ouro cósmico',
-    outerBorderGradient:
-      'from-[#7e22ce] via-[#fde68a] to-[#581c87]',
-    innerSurfaceGradient:
-      'from-[#1f0e33] via-[#130921] to-[#0a0513]',
-    headerGradient:
-      'from-[#6b21a8] via-[#a855f7] to-[#b45309]',
-    centralBandGradient:
-      'from-[#140823] via-[#2b124a] to-[#1a0d18]',
+    outerBorderGradient: 'from-[#7e22ce] via-[#fde68a] to-[#581c87]',
+    innerSurfaceGradient: 'from-[#1f0e33] via-[#130921] to-[#0a0513]',
+    headerGradient: 'from-[#6b21a8] via-[#a855f7] to-[#b45309]',
+    centralBandGradient: 'from-[#140823] via-[#2b124a] to-[#1a0d18]',
     glowShadow: 'shadow-[0_24px_70px_-14px_rgba(168,85,247,0.62)]',
     accentText: 'text-amber-300',
     badgeText: 'text-purple-50',
@@ -201,6 +323,83 @@ export const DIVISIONS: DivisionDefinition[] = [
 export const XP_PER_CERTIFICATE = 150;
 export const XP_PER_CONFIRMED_ATTENDANCE = 50;
 export const XP_PER_PROFESSOR_CONCLUDED_EVENT = 150;
+export const XP_PER_FEEDBACK = 25;
+export const XP_PER_LEVEL = 120;
+
+export function normalizeCategoryValue(raw?: string | null): CategoriaEvento | null {
+  if (!raw) return null;
+  const norm = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+  if (norm === 'ensino') return 'Ensino';
+  if (norm === 'pesquisa') return 'Pesquisa';
+  if (norm === 'extensao') return 'Extensão';
+  if (norm === 'workshop' || norm === 'workshops' || norm === 'minicurso') return 'Workshop';
+  return null;
+}
+
+export function inferEventCategory(
+  input?:
+    | {
+        categoria?: string | null;
+        titulo?: string | null;
+        atividadeTitulo?: string | null;
+        descricao?: string | null;
+      }
+    | string
+    | null
+): CategoriaEvento {
+  if (typeof input === 'string') {
+    const direct = normalizeCategoryValue(input);
+    if (direct) return direct;
+  } else if (input?.categoria) {
+    const direct = normalizeCategoryValue(input.categoria);
+    if (direct) return direct;
+  }
+
+  const combined =
+    typeof input === 'string'
+      ? input
+      : [input?.titulo, input?.atividadeTitulo, input?.descricao].filter(Boolean).join(' ');
+
+  const norm = combined
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (
+    norm.includes('workshop') ||
+    norm.includes('minicurso') ||
+    norm.includes('oficina') ||
+    norm.includes('hands-on') ||
+    norm.includes('pratico')
+  ) {
+    return 'Workshop';
+  }
+  if (
+    norm.includes('pesquisa') ||
+    norm.includes('cientif') ||
+    norm.includes('simposio') ||
+    norm.includes('artigo') ||
+    norm.includes('mostra') ||
+    norm.includes('poster')
+  ) {
+    return 'Pesquisa';
+  }
+  if (
+    norm.includes('extens') ||
+    norm.includes('lideranc') ||
+    norm.includes('eagle') ||
+    norm.includes('comunidade') ||
+    norm.includes('inovacao') ||
+    norm.includes('social')
+  ) {
+    return 'Extensão';
+  }
+  return 'Ensino';
+}
 
 export function getDivisionForXp(xp: number): DivisionDefinition {
   for (let i = DIVISIONS.length - 1; i >= 0; i--) {
@@ -262,7 +461,8 @@ function computeRawStatsForUser(
   user: Pick<Usuario, 'id_usuario' | 'nome' | 'perfil'> & { matricula?: string | null },
   certificados: Certificado[],
   inscricoes: Inscricao[],
-  eventos: Evento[]
+  eventos: Evento[],
+  feedbacks: EventoFeedback[] = []
 ) {
   const approvedCerts = certificados.filter(
     (c) => (c.status_aprovacao || 'APROVADO') === 'APROVADO'
@@ -271,6 +471,7 @@ function computeRawStatsForUser(
   const confirmedAttendances = inscricoes.filter(
     (i) => i.id_usuario === user.id_usuario && i.status === 'CONFIRMADA' && i.presente === true
   );
+  const userFeedbacks = feedbacks.filter((f) => f.id_usuario === user.id_usuario);
 
   // Professors earn XP when they emit certificates for an event they proposed (concluding the event)
   const ownedEvents =
@@ -301,7 +502,8 @@ function computeRawStatsForUser(
     userCerts.length * XP_PER_CERTIFICATE +
     concludedProposedEvents.length * XP_PER_PROFESSOR_CONCLUDED_EVENT;
   const xpFromAttendance = confirmedAttendances.length * XP_PER_CONFIRMED_ATTENDANCE;
-  const xpTotal = xpFromCertificates + xpFromAttendance;
+  const xpFromFeedback = userFeedbacks.length * XP_PER_FEEDBACK;
+  const xpTotal = xpFromCertificates + xpFromAttendance + xpFromFeedback;
 
   // Deduplicate completed events from participant certificates, confirmed attendance, and professor concluded events
   const completedKeys = new Set<string>();
@@ -347,6 +549,260 @@ function computeRawStatsForUser(
   const horasComplementares =
     certHours + attendanceOnlyBonusHours + professorOnlyConcludedCount * 20;
 
+  // Track breakdown across Ensino, Pesquisa, Extensão, Workshop
+  const hoursByCategory: Record<CategoriaEvento, number> = {
+    Ensino: 0,
+    Pesquisa: 0,
+    Extensão: 0,
+    Workshop: 0,
+  };
+  const countByCategory: Record<CategoriaEvento, number> = {
+    Ensino: 0,
+    Pesquisa: 0,
+    Extensão: 0,
+    Workshop: 0,
+  };
+  const stampEvidence: Partial<
+    Record<CategoriaEvento, { eventTitle: string; stampedAt: string; horas: number }>
+  > = {};
+
+  const resolveEventForCert = (c: Certificado) =>
+    eventos.find(
+      (ev) =>
+        (c.id_evento && ev.id_evento === c.id_evento) ||
+        (c.evento_titulo &&
+          ev.titulo.trim().toLowerCase() === c.evento_titulo.trim().toLowerCase())
+    );
+
+  userCerts.forEach((c) => {
+    const matchedEv = resolveEventForCert(c);
+    const cat = inferEventCategory({
+      categoria: matchedEv?.categoria,
+      titulo: c.evento_titulo || matchedEv?.titulo,
+      atividadeTitulo: c.atividade_titulo,
+      descricao: matchedEv?.descricao,
+    });
+    const h = c.carga_horaria || matchedEv?.carga_horaria || 20;
+    hoursByCategory[cat] += h;
+    countByCategory[cat] += 1;
+    if (!stampEvidence[cat]) {
+      stampEvidence[cat] = {
+        eventTitle: c.evento_titulo || matchedEv?.titulo || 'Evento Certificado IFCE',
+        stampedAt: c.data_evento || new Date(c.data_emissao).toLocaleDateString('pt-BR'),
+        horas: h,
+      };
+    }
+  });
+
+  // Uncertified confirmed attendances contribute 4h and also stamp the passport
+  let remainingAttendanceBonusSlots = Math.max(0, confirmedAttendances.length - userCerts.length);
+  confirmedAttendances.forEach((insc) => {
+    const matchedEv = eventos.find(
+      (ev) =>
+        (insc.evento_id && ev.id_evento === insc.evento_id) ||
+        (insc.evento_titulo &&
+          ev.titulo.trim().toLowerCase() === insc.evento_titulo.trim().toLowerCase())
+    );
+    const cat = inferEventCategory({
+      categoria: matchedEv?.categoria,
+      titulo: insc.evento_titulo || matchedEv?.titulo,
+      atividadeTitulo: insc.atividade_titulo,
+      descricao: matchedEv?.descricao,
+    });
+
+    const alreadyCertified =
+      (insc.evento_id && participantEventKeys.has(`id:${insc.evento_id}`)) ||
+      (insc.evento_titulo &&
+        participantEventKeys.has(`title:${insc.evento_titulo.trim().toLowerCase()}`));
+
+    if (!alreadyCertified) {
+      if (remainingAttendanceBonusSlots > 0) {
+        hoursByCategory[cat] += 4;
+        remainingAttendanceBonusSlots -= 1;
+      }
+      countByCategory[cat] += 1;
+    }
+
+    if (!stampEvidence[cat]) {
+      stampEvidence[cat] = {
+        eventTitle: insc.evento_titulo || matchedEv?.titulo || 'Participação Confirmada',
+        stampedAt:
+          insc.frequencia_registrada_em
+            ? new Date(insc.frequencia_registrada_em).toLocaleDateString('pt-BR')
+            : insc.evento_data || 'Presente',
+        horas: matchedEv?.carga_horaria || 4,
+      };
+    }
+  });
+
+  concludedProposedEvents.forEach((ev) => {
+    const alreadyCounted =
+      participantEventKeys.has(`id:${ev.id_evento}`) ||
+      participantEventKeys.has(`title:${ev.titulo.trim().toLowerCase()}`);
+    if (alreadyCounted) return;
+    const cat = inferEventCategory(ev);
+    const h = ev.carga_horaria || 20;
+    hoursByCategory[cat] += h;
+    countByCategory[cat] += 1;
+    if (!stampEvidence[cat]) {
+      stampEvidence[cat] = {
+        eventTitle: ev.titulo,
+        stampedAt: ev.data_formatada || 'Organização concluída',
+        horas: h,
+      };
+    }
+  });
+
+  const categoryHours: CategoryProgressItem[] = ACADEMIC_CATEGORIES.map((cat) => {
+    const targetHours = CATEGORY_TARGETS[cat];
+    const completedHours = hoursByCategory[cat];
+    const missingHours = Math.max(0, targetHours - completedHours);
+    const percent = Math.min(100, Math.round((completedHours / targetHours) * 100));
+    return {
+      categoria: cat,
+      label: CATEGORY_META[cat].label,
+      completedHours,
+      targetHours,
+      missingHours,
+      percent,
+      eventsCount: countByCategory[cat],
+    };
+  });
+
+  const stamps: PassportStamp[] = ACADEMIC_CATEGORIES.map((cat) => {
+    const ev = stampEvidence[cat];
+    return {
+      categoria: cat,
+      title: CATEGORY_META[cat].stampTitle,
+      subtitle: CATEGORY_META[cat].stampSubtitle,
+      stamped: Boolean(ev),
+      eventTitle: ev?.eventTitle,
+      stampedAt: ev?.stampedAt,
+      horas: ev?.horas || 0,
+    };
+  });
+
+  const completedPassportCount = stamps.filter((s) => s.stamped).length;
+  const passport: AcademicPassportSummary = {
+    stamps,
+    completedCount: completedPassportCount,
+    totalCount: ACADEMIC_CATEGORIES.length,
+    isJourneyComplete: completedPassportCount === ACADEMIC_CATEGORIES.length,
+    totalHoras: horasComplementares,
+  };
+
+  // Academic badges across 3 tracks
+  const distinctCategoriesEngaged = ACADEMIC_CATEGORIES.filter(
+    (c) => countByCategory[c] > 0
+  ).length;
+  const feedbackWithCommentsCount = userFeedbacks.filter(
+    (f) => f.comentario && f.comentario.trim().length > 0
+  ).length;
+  const researchEventsCount = countByCategory.Pesquisa;
+  const researchHoursCount = hoursByCategory.Pesquisa;
+
+  const badges: AcademicBadge[] = [
+    {
+      id: 'iniciacao_cientifica',
+      track: 'Trilha Científica',
+      title: 'Iniciação Científica',
+      description: 'Participou com êxito de um evento do eixo Pesquisa.',
+      criterion: '1 evento de Pesquisa concluído',
+      unlocked: researchEventsCount >= 1,
+      current: Math.min(1, researchEventsCount),
+      target: 1,
+      iconKey: 'flask',
+    },
+    {
+      id: 'pesquisador_ativo',
+      track: 'Trilha Científica',
+      title: 'Pesquisador Ativo',
+      description: 'Consolidou carga horária expressiva em pesquisa científica.',
+      criterion: '20h na trilha Pesquisa',
+      unlocked: researchHoursCount >= 20,
+      current: Math.min(20, researchHoursCount),
+      target: 20,
+      iconKey: 'microscope',
+    },
+    {
+      id: 'mestre_simposio',
+      track: 'Trilha Científica',
+      title: 'Mestre do Simpósio',
+      description: 'Colecionou múltiplos certificados homologados no IFCE.',
+      criterion: '3 certificados aprovados',
+      unlocked: certificadosLiberados >= 3,
+      current: Math.min(3, certificadosLiberados),
+      target: 3,
+      iconKey: 'award',
+    },
+    {
+      id: 'explorador_ifce',
+      track: 'Engajamento',
+      title: 'Explorador IFCE',
+      description: 'Explorou múltiplas áreas da jornada acadêmica institucional.',
+      criterion: '2 categorias distintas concluídas',
+      unlocked: distinctCategoriesEngaged >= 2,
+      current: Math.min(2, distinctCategoriesEngaged),
+      target: 2,
+      iconKey: 'compass',
+    },
+    {
+      id: 'maratonista_eventos',
+      track: 'Engajamento',
+      title: 'Maratonista de Eventos',
+      description: 'Presença constante e alto índice de conclusão em eventos.',
+      criterion: '3 eventos concluídos',
+      unlocked: eventosConcluidos >= 3,
+      current: Math.min(3, eventosConcluidos),
+      target: 3,
+      iconKey: 'flame',
+    },
+    {
+      id: 'colecionador_saberes',
+      track: 'Engajamento',
+      title: 'Colecionador de Saberes',
+      description: 'Atingiu marco avançado de horas complementares verificadas.',
+      criterion: '60h complementares totais',
+      unlocked: horasComplementares >= 60,
+      current: Math.min(60, horasComplementares),
+      target: 60,
+      iconKey: 'book',
+    },
+    {
+      id: 'pontualidade_exemplar',
+      track: 'Pontualidade & Feedback',
+      title: 'Pontualidade Exemplar',
+      description: 'Teve frequência validada ou check-in confirmado em eventos.',
+      criterion: '1+ presença ou check-in confirmado',
+      unlocked: confirmedAttendances.length >= 1 || userFeedbacks.length >= 1,
+      current: Math.min(1, confirmedAttendances.length + userFeedbacks.length),
+      target: 1,
+      iconKey: 'clock',
+    },
+    {
+      id: 'voz_ativa',
+      track: 'Pontualidade & Feedback',
+      title: 'Voz Ativa',
+      description: 'Contribuiu com avaliação oficial pós-evento (+25 XP bônus).',
+      criterion: '1 avaliação enviada',
+      unlocked: userFeedbacks.length >= 1,
+      current: Math.min(1, userFeedbacks.length),
+      target: 1,
+      iconKey: 'star',
+    },
+    {
+      id: 'critico_construtivo',
+      track: 'Pontualidade & Feedback',
+      title: 'Crítico Construtivo',
+      description: 'Ajudou a aprimorar a qualidade acadêmica com feedback detalhado.',
+      criterion: '3 avaliações com comentário',
+      unlocked: feedbackWithCommentsCount >= 3,
+      current: Math.min(3, feedbackWithCommentsCount),
+      target: 3,
+      iconKey: 'message',
+    },
+  ];
+
   // Consecutive attendance/certification streak across chronological user inscriptions
   const userInscriptions = inscricoes
     .filter((i) => i.id_usuario === user.id_usuario && i.status === 'CONFIRMADA')
@@ -365,15 +821,276 @@ function computeRawStatsForUser(
     streak = eventosConcluidos;
   }
 
+  const badgeFamilies = buildBadgeFamilies({
+    certificadosLiberados,
+    eventosConcluidos,
+    attendanceAndStreak: Math.max(confirmedAttendances.length, streak),
+    horasComplementares,
+    xpTotal,
+    scienceAndExtensionCount: countByCategory.Pesquisa + countByCategory['Extensão'],
+    feedbackCount: userFeedbacks.length,
+  });
+
   return {
     xpTotal,
     xpFromCertificates,
     xpFromAttendance,
+    xpFromFeedback,
+    feedbackCount: userFeedbacks.length,
     eventosConcluidos,
     certificadosLiberados,
     horasComplementares,
     streak,
+    categoryHours,
+    badges,
+    badgeFamilies,
+    passport,
   };
+}
+
+export const ROMAN_RANKS: Array<'I' | 'II' | 'III' | 'IV' | 'V' | 'VI' | 'VII' | 'VIII'> = [
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+];
+
+function buildBadgeFamilies(metrics: {
+  certificadosLiberados: number;
+  eventosConcluidos: number;
+  attendanceAndStreak: number;
+  horasComplementares: number;
+  xpTotal: number;
+  scienceAndExtensionCount: number;
+  feedbackCount: number;
+}): BadgeFamily[] {
+  const configs: Array<{
+    id: BadgeFamilyId;
+    name: string;
+    title: string;
+    description: string;
+    unitLabel: string;
+    shape: BadgeShape;
+    emblemType: BadgeEmblemType;
+    currentValue: number;
+    thresholds: number[];
+    formatReq: (t: number) => string;
+  }> = [
+    {
+      id: 'cirurgico',
+      name: 'CIRÚRGICO',
+      title: 'Cirúrgico',
+      description: 'Precisão e conclusão oficial através de certificados homologados.',
+      unitLabel: 'certificados',
+      shape: 'hexagon',
+      emblemType: 'quill',
+      currentValue: metrics.certificadosLiberados,
+      thresholds: [1, 2, 3, 5, 7, 10, 14, 20],
+      formatReq: (t) => `${t} ${t === 1 ? 'certificado' : 'certificados'}`,
+    },
+    {
+      id: 'destruidor',
+      name: 'MARATONISTA',
+      title: 'Maratonista',
+      description: 'Concluiu múltiplos eventos científicos e jornadas acadêmicas no IFCE.',
+      unitLabel: 'eventos',
+      shape: 'hexagon',
+      emblemType: 'torch',
+      currentValue: metrics.eventosConcluidos,
+      thresholds: [1, 2, 3, 5, 8, 12, 16, 24],
+      formatReq: (t) => `${t} ${t === 1 ? 'evento' : 'eventos'}`,
+    },
+    {
+      id: 'disciplinado',
+      name: 'DISCIPLINADO',
+      title: 'Disciplinado',
+      description: 'Constância exemplar em presenças validadas e sequência ativa.',
+      unitLabel: 'presenças',
+      shape: 'square',
+      emblemType: 'helmet_cap',
+      currentValue: metrics.attendanceAndStreak,
+      thresholds: [1, 2, 3, 5, 8, 11, 15, 20],
+      formatReq: (t) => `${t} ${t === 1 ? 'presença' : 'presenças'}`,
+    },
+    {
+      id: 'enciclopedico',
+      name: 'ENCICLOPÉDICO',
+      title: 'Enciclopédico',
+      description: 'Acúmulo progressivo de horas complementares certificadas.',
+      unitLabel: 'horas',
+      shape: 'circle',
+      emblemType: 'book',
+      currentValue: metrics.horasComplementares,
+      thresholds: [4, 12, 24, 40, 60, 90, 120, 160],
+      formatReq: (t) => `${t}h acumuladas`,
+    },
+    {
+      id: 'implacavel',
+      name: 'IMPLACÁVEL',
+      title: 'Implacável',
+      description: 'Ascensão contínua de experiência (XP) na jornada institucional.',
+      unitLabel: 'XP',
+      shape: 'circle',
+      emblemType: 'spartan',
+      currentValue: metrics.xpTotal,
+      thresholds: [150, 350, 700, 1300, 2100, 3200, 4500, 6000],
+      formatReq: (t) => `${t.toLocaleString('pt-BR')} XP`,
+    },
+    {
+      id: 'pesquisador',
+      name: 'PESQUISADOR',
+      title: 'Pesquisador',
+      description: 'Atuação destacada nos eixos de Pesquisa científica e Extensão.',
+      unitLabel: 'participações',
+      shape: 'hexagon',
+      emblemType: 'atom',
+      currentValue: metrics.scienceAndExtensionCount,
+      thresholds: [1, 2, 3, 5, 7, 9, 12, 16],
+      formatReq: (t) => `${t} ${t === 1 ? 'evento' : 'eventos'} P&E`,
+    },
+    {
+      id: 'voz_ativa',
+      name: 'VOZ ATIVA',
+      title: 'Voz Ativa',
+      description: 'Participação ativa com check-ins e avaliações pós-evento.',
+      unitLabel: 'avaliações',
+      shape: 'square',
+      emblemType: 'star_seal',
+      currentValue: metrics.feedbackCount,
+      thresholds: [1, 2, 3, 5, 7, 10, 13, 18],
+      formatReq: (t) => `${t} ${t === 1 ? 'avaliação' : 'avaliações'}`,
+    },
+  ];
+
+  return configs.map((cfg) => {
+    const ranks: BadgeRankTier[] = cfg.thresholds.map((threshold, idx) => ({
+      rank: idx + 1,
+      roman: ROMAN_RANKS[idx],
+      threshold,
+      unlocked: cfg.currentValue >= threshold,
+      requirementLabel: cfg.formatReq(threshold),
+    }));
+
+    const unlockedRank = ranks.reduce((max, tier) => (tier.unlocked ? tier.rank : max), 0);
+    const nextTier = ranks.find((r) => !r.unlocked) || null;
+    const prevThreshold = unlockedRank > 0 ? ranks[unlockedRank - 1].threshold : 0;
+    const nextTarget = nextTier ? nextTier.threshold : null;
+    const progressToNextPercent = nextTarget
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              ((cfg.currentValue - prevThreshold) / Math.max(1, nextTarget - prevThreshold)) * 100
+            )
+          )
+        )
+      : 100;
+
+    return {
+      id: cfg.id,
+      name: cfg.name,
+      title: cfg.title,
+      description: cfg.description,
+      unitLabel: cfg.unitLabel,
+      shape: cfg.shape,
+      emblemType: cfg.emblemType,
+      currentValue: cfg.currentValue,
+      unlockedRank,
+      nextTarget,
+      progressToNextPercent,
+      ranks,
+    };
+  });
+}
+
+export function resolveCardBadgeSlots(
+  cardBadges: string[] | null | undefined,
+  badgeFamilies: BadgeFamily[]
+): { slots: CardBadgeSlot[]; hasCustomCardBadges: boolean } {
+  const MAX_SLOTS = 5;
+  const familyMap = new Map<string, BadgeFamily>(badgeFamilies.map((f) => [f.id, f]));
+
+  const validPinnedIds: BadgeFamilyId[] = [];
+  if (Array.isArray(cardBadges)) {
+    for (const rawId of cardBadges) {
+      if (typeof rawId !== 'string') continue;
+      const fam = familyMap.get(rawId);
+      if (fam && !validPinnedIds.includes(fam.id)) {
+        validPinnedIds.push(fam.id);
+        if (validPinnedIds.length >= MAX_SLOTS) break;
+      }
+    }
+  }
+
+  const hasCustomCardBadges = validPinnedIds.length > 0;
+  const slots: CardBadgeSlot[] = [];
+
+  if (hasCustomCardBadges) {
+    // 1. Place explicitly chosen badge families first (only upgrade in-place or change on manual swap)
+    for (const pinnedId of validPinnedIds) {
+      const fam = familyMap.get(pinnedId)!;
+      slots.push({
+        slotIndex: slots.length,
+        family: fam,
+        displayRank: fam.unlockedRank,
+        isPinned: true,
+      });
+    }
+
+    // 2. If user pinned fewer than 5 slots, auto-fill remaining open slots with latest unlocked unpinned badges
+    if (slots.length < MAX_SLOTS) {
+      const unpinnedUnlocked = badgeFamilies
+        .filter((f) => !validPinnedIds.includes(f.id) && f.unlockedRank > 0)
+        .sort((a, b) => {
+          if (b.unlockedRank !== a.unlockedRank) return b.unlockedRank - a.unlockedRank;
+          return b.progressToNextPercent - a.progressToNextPercent;
+        });
+
+      for (const fam of unpinnedUnlocked) {
+        if (slots.length >= MAX_SLOTS) break;
+        slots.push({
+          slotIndex: slots.length,
+          family: fam,
+          displayRank: fam.unlockedRank,
+          isPinned: false,
+        });
+      }
+    }
+  } else {
+    // Automatic mode: always display up to 5 most updated unlocked badges (highest rank / closest progress)
+    const unlockedSorted = badgeFamilies
+      .filter((f) => f.unlockedRank > 0)
+      .sort((a, b) => {
+        if (b.unlockedRank !== a.unlockedRank) return b.unlockedRank - a.unlockedRank;
+        return b.progressToNextPercent - a.progressToNextPercent;
+      })
+      .slice(0, MAX_SLOTS);
+
+    for (const fam of unlockedSorted) {
+      slots.push({
+        slotIndex: slots.length,
+        family: fam,
+        displayRank: fam.unlockedRank,
+        isPinned: false,
+      });
+    }
+  }
+
+  while (slots.length < MAX_SLOTS) {
+    slots.push({
+      slotIndex: slots.length,
+      family: null,
+      displayRank: 0,
+      isPinned: false,
+    });
+  }
+
+  return { slots, hasCustomCardBadges };
 }
 
 function buildInsignias(
@@ -464,17 +1181,14 @@ function buildInsignias(
   return [primary, secondary];
 }
 
-export const XP_PER_LEVEL = 120;
-
 export function calculateUserGamification(
-  user: Pick<Usuario, 'id_usuario' | 'nome' | 'perfil'>,
+  user: Pick<Usuario, 'id_usuario' | 'nome' | 'perfil'> & { card_badges?: string[] | null },
   certificados: Certificado[],
   inscricoes: Inscricao[],
   eventos: Evento[],
-  allUsers: Usuario[] = [],
-  globalRanking: LeaderboardEntry[] = []
+  feedbacks: EventoFeedback[] = []
 ): GamificationSummary {
-  const stats = computeRawStatsForUser(user, certificados, inscricoes, eventos);
+  const stats = computeRawStatsForUser(user, certificados, inscricoes, eventos, feedbacks);
   const division = getDivisionForXp(stats.xpTotal);
   const nextDivision = getNextDivision(division);
   const level = Math.floor(stats.xpTotal / XP_PER_LEVEL) + 1;
@@ -490,78 +1204,17 @@ export function calculateUserGamification(
     xpToNextDivision = Math.max(0, nextDivision.minXp - stats.xpTotal);
   }
 
-  let leaderboard: Array<{
-    id_usuario: number;
-    nome: string;
-    xp: number;
-    divisionId: DivisionId;
-  }> = [];
-
-  if (globalRanking.length > 0) {
-    const mergedMap = new Map<
-      number,
-      { id_usuario: number; nome: string; xp: number; divisionId: DivisionId }
-    >();
-    globalRanking.forEach((r) => {
-      mergedMap.set(r.id_usuario, {
-        id_usuario: r.id_usuario,
-        nome: r.nome,
-        xp: r.xpTotal,
-        divisionId: r.divisionId,
-      });
-    });
-    mergedMap.set(user.id_usuario, {
-      id_usuario: user.id_usuario,
-      nome: user.nome,
-      xp: stats.xpTotal,
-      divisionId: division.id,
-    });
-    leaderboard = Array.from(mergedMap.values()).sort((a, b) => {
-      if (b.xp !== a.xp) return b.xp - a.xp;
-      return a.id_usuario - b.id_usuario;
-    });
-  } else {
-    // Compute competitive ranking across available users
-    const candidateMap = new Map<number, Pick<Usuario, 'id_usuario' | 'nome' | 'perfil'>>();
-    allUsers.forEach((u) => {
-      if (u.id_usuario) candidateMap.set(u.id_usuario, u);
-    });
-    candidateMap.set(user.id_usuario, user);
-
-    leaderboard = Array.from(candidateMap.values())
-      .map((candidate) => {
-        const candidateStats = computeRawStatsForUser(
-          candidate,
-          certificados,
-          inscricoes,
-          eventos
-        );
-        return {
-          id_usuario: candidate.id_usuario,
-          nome: candidate.nome,
-          xp: candidateStats.xpTotal,
-          divisionId: getDivisionForXp(candidateStats.xpTotal).id,
-        };
-      })
-      .sort((a, b) => {
-        if (b.xp !== a.xp) return b.xp - a.xp;
-        return a.id_usuario - b.id_usuario;
-      });
-  }
-
-  const generalIndex = leaderboard.findIndex((entry) => entry.id_usuario === user.id_usuario);
-  const rankGeral = generalIndex >= 0 ? generalIndex + 1 : 1;
-
-  const sameDivision = leaderboard.filter((entry) => entry.divisionId === division.id);
-  const divisionIndex = sameDivision.findIndex((entry) => entry.id_usuario === user.id_usuario);
-  const rankDivisao = divisionIndex >= 0 ? divisionIndex + 1 : 1;
-
   const insignias = buildInsignias(
     user,
     stats.xpTotal,
     stats.certificadosLiberados,
     stats.eventosConcluidos,
     stats.horasComplementares
+  );
+
+  const { slots: cardBadgeSlots, hasCustomCardBadges } = resolveCardBadgeSlots(
+    user.card_badges,
+    stats.badgeFamilies
   );
 
   return {
@@ -574,10 +1227,8 @@ export function calculateUserGamification(
     nextDivision,
     progressPercent,
     xpToNextDivision,
-    rankGeral,
-    totalRankedUsers: Math.max(1, leaderboard.length),
-    rankDivisao,
-    totalUsersInDivision: Math.max(1, sameDivision.length),
     insignias,
+    cardBadgeSlots,
+    hasCustomCardBadges,
   };
 }

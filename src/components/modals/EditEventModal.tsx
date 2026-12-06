@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Edit3, AlertCircle, Trash2, Loader2 } from 'lucide-react';
-import { Evento, StatusEvento } from '../../types';
+import { X, Plus, Edit3, AlertCircle, Trash2, Loader2, Sparkles } from 'lucide-react';
+import { CategoriaEvento, Evento, StatusEvento, TipoEvento } from '../../types';
+import { inferEventCategory } from '../../utils/gamification';
+import { EVENT_THEMES, EVENT_TYPES, inferEventType } from '../../utils/eventThemes';
+import { generateEventCoverDataUrl } from '../../utils/eventCoverGenerator';
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = Math.floor(1.4 * 1024 * 1024); // ~1.4 MB raw -> <= 2M chars base64
@@ -24,7 +27,12 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
   const [horario, setHorario] = useState('');
   const [descricao, setDescricao] = useState('');
   const [status, setStatus] = useState<StatusEvento>('PUBLICADO');
+  const [tipoEvento, setTipoEvento] = useState<TipoEvento>('Palestra');
+  const [categoria, setCategoria] = useState<CategoriaEvento>('Pesquisa');
+  const [cargaHoraria, setCargaHoraria] = useState<number>(20);
+  const [limiteVagas, setLimiteVagas] = useState<number>(100);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
+  const [coverVariant, setCoverVariant] = useState(0);
   const [imageError, setImageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,6 +45,10 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
       setHorario(evento.horario_formatado || '13:00h - 15:00h');
       setDescricao(evento.descricao);
       setStatus(evento.status);
+      setTipoEvento(inferEventType(evento));
+      setCategoria(inferEventCategory(evento));
+      setCargaHoraria(evento.carga_horaria || 20);
+      setLimiteVagas(evento.limite_vagas || 100);
       setBannerUrl(evento.banner_url || null);
       setImageError(null);
       setFormError(null);
@@ -70,6 +82,10 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
         horario_formatado: horario.trim(),
         descricao: descricao.trim(),
         status,
+        categoria,
+        tipo_evento: tipoEvento,
+        carga_horaria: Math.max(1, Math.min(200, Number(cargaHoraria) || 20)),
+        limite_vagas: Math.max(5, Math.min(5000, Number(limiteVagas) || 100)),
         banner_url: bannerUrl,
       });
       onClose();
@@ -126,7 +142,12 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-event-modal-title"
+    >
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card rounded-2xl sm:rounded-3xl shadow-2xl shadow-slate-950/30 dark:shadow-black/75 iv-modal-in my-auto">
         <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100/80 dark:border-white/10 bg-amber-50/50 dark:bg-amber-950/40 rounded-t-2xl sm:rounded-t-3xl">
           <div className="flex items-center gap-3">
@@ -134,7 +155,10 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               <Edit3 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight tracking-tight">
+              <h2
+                id="edit-event-modal-title"
+                className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight tracking-tight"
+              >
                 Editando Evento
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -182,7 +206,11 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                 }`}
               >
                 {bannerUrl ? (
-                  <img src={bannerUrl} alt="Preview" className="w-full h-full object-cover" />
+                  <img
+                    src={bannerUrl}
+                    alt="Pré-visualização do banner do evento"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 px-4 text-center">
                     <Plus className="w-10 h-10 stroke-[1.5] mb-2 group-hover:scale-110 transition-transform" />
@@ -201,6 +229,34 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                   className="hidden"
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const nextVariant = coverVariant + 1;
+                  setCoverVariant(nextVariant);
+                  const generated = generateEventCoverDataUrl({
+                    titulo: nome.trim() || evento.titulo,
+                    tipoEvento,
+                    categoria,
+                    cargaHoraria,
+                    modalidade: evento.modalidade,
+                    variant: nextVariant,
+                  });
+                  if (generated) {
+                    setImageError(null);
+                    setBannerUrl(generated);
+                  }
+                }}
+                className="mt-2.5 w-full py-2 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{bannerUrl ? 'Gerar Outro Estilo de Capa' : 'Gerar Capa Temática'}</span>
+              </button>
+
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                Direitos autorais: utilize apenas imagens próprias, licenciadas ou geradas pela plataforma.
+              </p>
 
               {imageError && (
                 <div className="mt-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-start gap-2 leading-snug">
@@ -303,6 +359,92 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                   onChange={(e) => setHorario(e.target.value)}
                   className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all font-medium min-h-[44px]"
                   required
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Tipo do Evento
+                </label>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${EVENT_THEMES[tipoEvento].badgeClass}`}
+                >
+                  {React.createElement(EVENT_THEMES[tipoEvento].icon, { className: 'w-3 h-3' })}
+                  <span>{tipoEvento}</span>
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {EVENT_TYPES.map((tipoOpt) => {
+                  const cfg = EVENT_THEMES[tipoOpt];
+                  const Icon = cfg.icon;
+                  const active = tipoEvento === tipoOpt;
+                  return (
+                    <button
+                      key={tipoOpt}
+                      type="button"
+                      onClick={() => setTipoEvento(tipoOpt)}
+                      className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 min-h-[42px] ${
+                        active
+                          ? `${cfg.badgeClass} shadow-xs ring-1 ring-current/30 font-bold`
+                          : 'bg-white/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${cfg.iconBoxClass}`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-[11px] leading-tight line-clamp-2">{cfg.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Categoria Acadêmica
+                </label>
+                <select
+                  value={categoria}
+                  onChange={(e) => setCategoria(e.target.value as CategoriaEvento)}
+                  className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                >
+                  <option value="Ensino">Ensino</option>
+                  <option value="Pesquisa">Pesquisa</option>
+                  <option value="Extensão">Extensão</option>
+                  <option value="Workshop">Workshop</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Carga Horária (h)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={cargaHoraria}
+                  onChange={(e) => setCargaHoraria(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Limite de Vagas
+                </label>
+                <input
+                  type="number"
+                  min={5}
+                  max={5000}
+                  value={limiteVagas}
+                  onChange={(e) => setLimiteVagas(Math.max(5, Math.min(5000, Number(e.target.value) || 5)))}
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
                 />
               </div>
             </div>

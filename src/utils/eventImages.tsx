@@ -2,15 +2,22 @@ import React, { useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { Evento } from '../types';
 
-const BANNER_COMPUTING = '/src/assets/images/event_computing_banner_1795516590978.jpg';
-const BANNER_SCIENCE = '/src/assets/images/event_science_banner_1795516590989.jpg';
-const BANNER_WORKSHOP = '/src/assets/images/event_workshop_banner_1795516590955.jpg';
+export const BANNER_COMPUTING = '/src/assets/images/event_computing_banner_1795516590978.jpg';
+export const BANNER_SCIENCE = '/src/assets/images/event_science_banner_1795516590989.jpg';
+export const BANNER_WORKSHOP = '/src/assets/images/event_workshop_banner_1795516590955.jpg';
 
 export function getEventBannerSrc(
-  evento?: Pick<Evento, 'banner_url' | 'titulo' | 'modalidade' | 'id_evento'> | null
+  evento?: Pick<Evento, 'banner_url' | 'titulo' | 'modalidade' | 'id_evento' | 'categoria' | 'tipo_evento'> | null
 ): string {
   if (evento?.banner_url && evento.banner_url.trim().length > 0) {
     return evento.banner_url;
+  }
+
+  if (evento?.categoria === 'Workshop' || evento?.tipo_evento === 'Oficina / Workshop' || evento?.tipo_evento === 'Minicurso') {
+    return BANNER_WORKSHOP;
+  }
+  if (evento?.categoria === 'Pesquisa' || evento?.tipo_evento === 'Feira / Exposição' || evento?.tipo_evento === 'Simpósio / Mesa Redonda') {
+    return BANNER_SCIENCE;
   }
 
   const title = (evento?.titulo || '').toLowerCase();
@@ -35,6 +42,9 @@ export function getEventBannerSrc(
     return BANNER_WORKSHOP;
   }
 
+  if (evento?.categoria === 'Extensão') return BANNER_WORKSHOP;
+  if (evento?.categoria === 'Ensino') return BANNER_COMPUTING;
+
   const mod = (evento?.id_evento || 0) % 3;
   if (mod === 0) return BANNER_SCIENCE;
   if (mod === 1) return BANNER_COMPUTING;
@@ -42,7 +52,7 @@ export function getEventBannerSrc(
 }
 
 interface EventBannerProps {
-  evento?: Pick<Evento, 'banner_url' | 'titulo' | 'modalidade' | 'id_evento'> | null;
+  evento?: Pick<Evento, 'banner_url' | 'titulo' | 'modalidade' | 'id_evento' | 'categoria' | 'tipo_evento'> | null;
   alt?: string;
   className?: string;
 }

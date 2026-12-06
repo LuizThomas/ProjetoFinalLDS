@@ -11,9 +11,14 @@ import {
   XCircle,
   Clock,
   ClipboardCheck,
+  Star,
+  Loader2,
+  Award,
 } from 'lucide-react';
-import { Inscricao, Evento, PerfilUsuario } from '../../types';
+import { Inscricao, Evento, PerfilUsuario, EventoFeedback } from '../../types';
 import { EventBanner } from '../../utils/eventImages';
+import { getEventTheme } from '../../utils/eventThemes';
+import { XP_PER_FEEDBACK } from '../../utils/gamification';
 
 interface MyRegistrationsViewProps {
   inscricoes: Inscricao[];
@@ -25,6 +30,11 @@ interface MyRegistrationsViewProps {
   userRole?: PerfilUsuario;
   currentUserId?: number;
   onOpenAttendanceForEvent?: (eventoId: number) => void;
+  feedbacks?: EventoFeedback[];
+  onSubmitFeedback?: (
+    eventoId: number,
+    payload: { nota: number; comentario?: string; check_in_confirmado?: boolean }
+  ) => Promise<void>;
 }
 
 export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
@@ -37,10 +47,16 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
   userRole = 'PARTICIPANTE',
   currentUserId,
   onOpenAttendanceForEvent,
+  feedbacks = [],
+  onSubmitFeedback,
 }) => {
   const [viewMode, setViewMode] = useState<'minhas' | 'gestao'>('minhas');
   const [selectedEventId, setSelectedEventId] = useState<string>('TODOS');
   const [searchTerm, setSearchTerm] = useState('');
+  const [quickOpenEventId, setQuickOpenEventId] = useState<number | null>(null);
+  const [quickRatings, setQuickRatings] = useState<Record<number, number>>({});
+  const [quickComments, setQuickComments] = useState<Record<number, string>>({});
+  const [submittingEventId, setSubmittingEventId] = useState<number | null>(null);
 
   const activeInscricoes = useMemo(
     () => inscricoes.filter((i) => i.status === 'CONFIRMADA'),
@@ -179,34 +195,49 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                 eventos.find((e) => e.id_evento === inscricao.evento_id) ||
                 eventos.find((e) => e.titulo === inscricao.evento_titulo);
               const isFav = evento ? favoritos.includes(evento.id_evento) : false;
+              const theme = getEventTheme(
+                evento || {
+                  titulo: inscricao.evento_titulo || '',
+                  tipo_evento: null,
+                  categoria: null,
+                }
+              );
+              const TypeIcon = theme.icon;
+              const workload = evento?.carga_horaria || 20;
 
               return (
                 <div
                   key={`reg-${inscricao.id_inscricao}-${index}`}
-                  className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card hover:border-emerald-400/50 dark:hover:border-emerald-500/40 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 hover:shadow-2xl hover:shadow-slate-900/[0.08] dark:hover:shadow-black/50 hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group"
+                  className={`${theme.cardTintClass} backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card ${theme.cardHoverBorderClass} shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group`}
                 >
-                  <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-white/10 overflow-hidden">
+                  {/* Illuminated Top Accent Strip */}
+                  <div className={`h-1.5 w-full bg-gradient-to-r ${theme.topAccentGradient} shrink-0`} />
+
+                  <div className="relative h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100/80 dark:border-white/10 overflow-hidden">
                     <EventBanner
-                      evento={evento || { titulo: inscricao.evento_titulo || '', id_evento: inscricao.evento_id || 0, modalidade: inscricao.evento_modalidade || 'Presencial' }}
+                      evento={
+                        evento || {
+                          titulo: inscricao.evento_titulo || '',
+                          id_evento: inscricao.evento_id || 0,
+                          modalidade: inscricao.evento_modalidade || 'Presencial',
+                        }
+                      }
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/20 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-slate-950/30 pointer-events-none" />
 
                     <span
-                      className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-xs ${
-                        inscricao.evento_modalidade === 'Online'
-                          ? 'bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200'
-                          : 'bg-blue-50/95 dark:bg-blue-950/90 text-blue-800 dark:text-blue-200'
-                      }`}
+                      className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-sm ${theme.bannerBadgeClass}`}
                     >
-                      {inscricao.evento_modalidade || 'Presencial'}
+                      <TypeIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate max-w-[165px]">{theme.shortLabel}</span>
                     </span>
 
                     {evento && (
                       <button
                         type="button"
                         onClick={() => onToggleFavorito(evento.id_evento)}
-                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs shadow-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 hover:scale-110 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
+                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 hover:scale-110 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
                         aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                       >
                         <Heart
@@ -216,12 +247,35 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                         />
                       </button>
                     )}
+
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow-xs ${
+                          inscricao.evento_modalidade === 'Online'
+                            ? 'bg-amber-500/90 text-slate-950'
+                            : 'bg-blue-600/90 text-white'
+                        }`}
+                      >
+                        {inscricao.evento_modalidade || 'Presencial'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-xs text-emerald-300 border border-white/15 text-[10px] font-mono font-bold tabular-nums">
+                        <Award className="w-3 h-3 shrink-0" />
+                        {workload}h
+                      </span>
+                    </div>
                   </div>
 
                   <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3 sm:space-y-4">
                     <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 line-clamp-2">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${theme.iconBoxClass}`}
+                        >
+                          <TypeIcon className="w-4 h-4" />
+                        </span>
+                        <h2
+                          className={`font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 ${theme.titleHoverClass} transition-colors line-clamp-2 leading-snug`}
+                        >
                           {inscricao.evento_titulo}
                         </h2>
                       </div>
@@ -229,7 +283,9 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                       <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{inscricao.evento_data || 'Programação IFCE'}</span>
+                          <span className="truncate font-mono tabular-nums">
+                            {inscricao.evento_data || 'Programação IFCE'}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -242,25 +298,148 @@ export const MyRegistrationsView: React.FC<MyRegistrationsViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                      {evento && (
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                      {evento && inscricao.presente === true && onSubmitFeedback && (() => {
+                        const existingFb = feedbacks.find(
+                          (f) => f.id_evento === evento.id_evento && (!currentUserId || f.id_usuario === currentUserId)
+                        );
+                        const isQuickOpen = quickOpenEventId === evento.id_evento;
+                        const activeStars = quickRatings[evento.id_evento] ?? existingFb?.nota ?? 5;
+                        const activeComment = quickComments[evento.id_evento] ?? existingFb?.comentario ?? '';
+                        const isBusy = submittingEventId === evento.id_evento;
+
+                        if (existingFb && !isQuickOpen) {
+                          return (
+                            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-[11px]">
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                  <Star
+                                    key={s}
+                                    className={`w-3.5 h-3.5 ${
+                                      s <= existingFb.nota
+                                        ? 'text-amber-400 fill-amber-400'
+                                        : 'text-slate-300 dark:text-slate-700'
+                                    }`}
+                                  />
+                                ))}
+                                <span className="ml-1 font-bold text-emerald-700 dark:text-emerald-300">
+                                  +{XP_PER_FEEDBACK} XP
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setQuickOpenEventId(evento.id_evento)}
+                                className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:underline cursor-pointer"
+                              >
+                                Editar
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        if (!isQuickOpen) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setQuickOpenEventId(evento.id_evento)}
+                              className="w-full py-1.5 px-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200/80 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                              <span>Check-in & Avaliar (+{XP_PER_FEEDBACK} XP)</span>
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-white/10 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                  <button
+                                    key={s}
+                                    type="button"
+                                    onClick={() =>
+                                      setQuickRatings((prev) => ({ ...prev, [evento.id_evento]: s }))
+                                    }
+                                    className="cursor-pointer p-0.5"
+                                    aria-label={`Avaliar com ${s} estrelas`}
+                                  >
+                                    <Star
+                                      className={`w-4 h-4 ${
+                                        s <= activeStars
+                                          ? 'text-amber-400 fill-amber-400'
+                                          : 'text-slate-300 dark:text-slate-600'
+                                      }`}
+                                    />
+                                  </button>
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setQuickOpenEventId(null)}
+                                className="text-[10px] font-semibold text-slate-500 hover:underline cursor-pointer"
+                              >
+                                Fechar
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              value={activeComment}
+                              onChange={(e) =>
+                                setQuickComments((prev) => ({
+                                  ...prev,
+                                  [evento.id_evento]: e.target.value,
+                                }))
+                              }
+                              placeholder="Comentário rápido (opcional)..."
+                              maxLength={400}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-[11px] text-slate-800 dark:text-slate-100 outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={async () => {
+                                setSubmittingEventId(evento.id_evento);
+                                try {
+                                  await onSubmitFeedback(evento.id_evento, {
+                                    nota: activeStars,
+                                    comentario: activeComment.trim(),
+                                    check_in_confirmado: true,
+                                  });
+                                  setQuickOpenEventId(null);
+                                } finally {
+                                  setSubmittingEventId(null);
+                                }
+                              }}
+                              className="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              {isBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+                              <span>{existingFb ? 'Atualizar' : `Enviar (+${XP_PER_FEEDBACK} XP)`}</span>
+                            </button>
+                          </div>
+                        );
+                      })()}
+
+                      <div className="flex items-center justify-between gap-2">
+                        {evento && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenDetails(evento)}
+                            className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1"
+                          >
+                            <span>Ver detalhes</span>
+                            <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => onOpenDetails(evento)}
-                          className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1"
+                          onClick={() => onCancelarInscricao(inscricao.id_inscricao)}
+                          className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline py-1 cursor-pointer min-h-[32px] flex items-center"
                         >
-                          <span>Ver detalhes</span>
-                          <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+                          Cancelar inscrição
                         </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => onCancelarInscricao(inscricao.id_inscricao)}
-                        className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline py-1 cursor-pointer min-h-[32px] flex items-center"
-                      >
-                        Cancelar inscrição
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </div>

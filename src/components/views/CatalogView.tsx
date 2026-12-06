@@ -1,7 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, MapPin, Heart, ChevronRight, Plus, Users, Edit2, FolderKanban, LayoutGrid } from 'lucide-react';
-import { Evento, PerfilUsuario } from '../../types';
+import {
+  Calendar,
+  MapPin,
+  Heart,
+  ChevronRight,
+  Plus,
+  Users,
+  Edit2,
+  FolderKanban,
+  LayoutGrid,
+  ShieldCheck,
+  X,
+  Clock,
+  Award,
+} from 'lucide-react';
+import { Evento, PerfilUsuario, TipoEvento } from '../../types';
 import { EventBanner } from '../../utils/eventImages';
+import { EVENT_TYPES, getEventTheme } from '../../utils/eventThemes';
+import { openLegalDocumentModal } from '../../utils/accessibility';
 import { ProfessorEventsView } from './ProfessorEventsView';
 
 interface CatalogViewProps {
@@ -40,6 +56,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [filterModalidade, setFilterModalidade] = useState<
     'TODOS' | 'Presencial' | 'Online' | 'FAVORITOS'
   >('TODOS');
+  const [filterTipo, setFilterTipo] = useState<'TODOS' | TipoEvento>('TODOS');
+  const [pendingEnrollEvent, setPendingEnrollEvent] = useState<Evento | null>(null);
+  const [quickConsentAccepted, setQuickConsentAccepted] = useState(false);
 
   useEffect(() => {
     if (canManageEvents) {
@@ -49,12 +68,25 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     }
   }, [initialMode, canManageEvents]);
 
+  useEffect(() => {
+    if (!pendingEnrollEvent) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPendingEnrollEvent(null);
+        setQuickConsentAccepted(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingEnrollEvent]);
+
   const visibleEventos = eventos.filter((e) => e.status !== 'RASCUNHO');
 
   const filteredEventos = visibleEventos.filter((e) => {
-    if (filterModalidade === 'Presencial') return e.modalidade === 'Presencial';
-    if (filterModalidade === 'Online') return e.modalidade === 'Online';
-    if (filterModalidade === 'FAVORITOS') return favoritos.includes(e.id_evento);
+    if (filterModalidade === 'Presencial' && e.modalidade !== 'Presencial') return false;
+    if (filterModalidade === 'Online' && e.modalidade !== 'Online') return false;
+    if (filterModalidade === 'FAVORITOS' && !favoritos.includes(e.id_evento)) return false;
+    if (filterTipo !== 'TODOS' && getEventTheme(e).tipo !== filterTipo) return false;
     return true;
   });
 
@@ -124,52 +156,68 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* Filter Controls for Catalog Mode */}
       {viewMode === 'catalogo' && (
-        <div className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-1 rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm text-xs font-semibold overflow-x-auto max-w-full w-fit">
-          <button
-            type="button"
-            onClick={() => setFilterModalidade('TODOS')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
-              filterModalidade === 'TODOS'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-1 rounded-xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-sm text-xs font-semibold overflow-x-auto max-w-full w-fit">
+            <button
+              type="button"
+              onClick={() => setFilterModalidade('TODOS')}
+              className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+                filterModalidade === 'TODOS'
+                  ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Todos (<span className="font-mono tabular-nums">{visibleEventos.length}</span>)
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterModalidade('Presencial')}
+              className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+                filterModalidade === 'Presencial'
+                  ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Presencial
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterModalidade('Online')}
+              className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
+                filterModalidade === 'Online'
+                  ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Online
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterModalidade('FAVORITOS')}
+              className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] ${
+                filterModalidade === 'FAVORITOS'
+                  ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'
+              }`}
+            >
+              <Heart className="w-3.5 h-3.5 fill-current" />
+              <span>Favoritos (<span className="font-mono tabular-nums">{favoritos.length}</span>)</span>
+            </button>
+          </div>
+
+          <select
+            aria-label="Filtrar por tipo de evento"
+            value={filterTipo}
+            onChange={(e) => setFilterTipo(e.target.value as 'TODOS' | TipoEvento)}
+            className="px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-sm outline-none focus:border-emerald-500 cursor-pointer min-h-[40px] w-full sm:w-auto"
           >
-            Todos (<span className="font-mono tabular-nums">{visibleEventos.length}</span>)
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterModalidade('Presencial')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
-              filterModalidade === 'Presencial'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Presencial
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterModalidade('Online')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] flex items-center justify-center ${
-              filterModalidade === 'Online'
-                ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Online
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterModalidade('FAVORITOS')}
-            className={`px-3 py-1.5 rounded-lg transition-all duration-300 ease-out flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer min-h-[36px] ${
-              filterModalidade === 'FAVORITOS'
-                ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs border border-slate-200/60 dark:border-white/10 font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'
-            }`}
-          >
-            <Heart className="w-3.5 h-3.5 fill-current" />
-            <span>Favoritos (<span className="font-mono tabular-nums">{favoritos.length}</span>)</span>
-          </button>
+            <option value="TODOS">Todos os tipos de evento</option>
+            {EVENT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
@@ -204,36 +252,43 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             const isInscrito = inscricoesIds.includes(evento.id_evento);
             const isOwner = currentUserId !== undefined && evento.id_organizador === currentUserId;
             const canEdit = userRole === 'ADMINISTRADOR' || (userRole === 'PROFESSOR' && isOwner);
+            const theme = getEventTheme(evento);
+            const TypeIcon = theme.icon;
+            const totalVagas = Math.max(1, evento.limite_vagas || 100);
+            const ocupadas = Math.max(0, evento.inscritos_count || 0);
+            const disponiveis = Math.max(0, totalVagas - ocupadas);
+            const pctOcupado = Math.min(100, Math.round((ocupadas / totalVagas) * 100));
+            const workload = evento.carga_horaria || 20;
 
             return (
               <div
                 key={`cat-${evento.id_evento}-${index}`}
-                className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card hover:border-emerald-400/50 dark:hover:border-emerald-500/40 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 hover:shadow-2xl hover:shadow-slate-900/[0.08] dark:hover:shadow-black/50 hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group"
+                className={`${theme.cardTintClass} backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card ${theme.cardHoverBorderClass} shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col overflow-hidden group`}
               >
-                {/* Event Artwork */}
-                <div className="relative h-40 sm:h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-white/10 overflow-hidden">
+                {/* Illuminated Top Accent Strip */}
+                <div className={`h-1.5 w-full bg-gradient-to-r ${theme.topAccentGradient} shrink-0`} />
+
+                {/* Event Cover Artwork */}
+                <div className="relative h-44 bg-slate-100 dark:bg-slate-800 border-b border-slate-100/80 dark:border-white/10 overflow-hidden">
                   <EventBanner
                     evento={evento}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/20 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-slate-950/30 pointer-events-none" />
 
-                  {/* Modality Label */}
+                  {/* Dynamic Event Type Badge */}
                   <span
-                    className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-xs ${
-                      evento.modalidade === 'Presencial'
-                        ? 'bg-blue-50/95 dark:bg-blue-950/90 text-blue-800 dark:text-blue-200 border border-blue-200/70 dark:border-blue-800'
-                        : 'bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 border border-amber-200/70 dark:border-amber-800'
-                    }`}
+                    className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-sm ${theme.bannerBadgeClass}`}
                   >
-                    {evento.modalidade}
+                    <TypeIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate max-w-[165px]">{theme.shortLabel}</span>
                   </span>
 
                   {/* Favorite Heart Button */}
                   <button
                     type="button"
                     onClick={() => onToggleFavorito(evento.id_evento)}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs shadow-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 hover:scale-110 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-xs shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-red-500 hover:scale-110 transition-all cursor-pointer min-h-[32px] min-w-[32px]"
                     title={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                     aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
                   >
@@ -244,30 +299,66 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     />
                   </button>
 
-                  {/* Status Overlay if canceled/closed */}
-                  {evento.status === 'CANCELADO' && (
-                    <span className="absolute bottom-2.5 left-3 px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white uppercase shadow-xs">
-                      Cancelado
+                  {/* Bottom Artwork Metadata Strip */}
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow-xs ${
+                          evento.modalidade === 'Presencial'
+                            ? 'bg-blue-600/90 text-white'
+                            : 'bg-amber-500/90 text-slate-950'
+                        }`}
+                      >
+                        {evento.modalidade}
+                      </span>
+
+                      {evento.status === 'CANCELADO' && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-600 text-white uppercase shadow-xs">
+                          Cancelado
+                        </span>
+                      )}
+                      {evento.status === 'ENCERRADO' && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-600 text-white uppercase shadow-xs">
+                          Encerrado
+                        </span>
+                      )}
+                      {isOwner && userRole === 'PROFESSOR' && evento.status === 'PUBLICADO' && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/95 text-white shadow-xs">
+                          Seu evento
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-xs text-emerald-300 border border-white/15 text-[10px] font-mono font-bold tabular-nums">
+                      <Award className="w-3 h-3 shrink-0" />
+                      {workload}h
                     </span>
-                  )}
-                  {evento.status === 'ENCERRADO' && (
-                    <span className="absolute bottom-2.5 left-3 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-600 text-white uppercase shadow-xs">
-                      Encerrado
-                    </span>
-                  )}
-                  {isOwner && userRole === 'PROFESSOR' && evento.status === 'PUBLICADO' && (
-                    <span className="absolute bottom-2.5 left-3 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-700/95 text-white shadow-xs">
-                      Seu evento
-                    </span>
-                  )}
+                  </div>
                 </div>
 
                 {/* Card Body */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2.5 sm:space-y-3">
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
-                      {evento.titulo}
-                    </h2>
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${theme.iconBoxClass}`}
+                      >
+                        <TypeIcon className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h2
+                          className={`font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 ${theme.titleHoverClass} transition-colors line-clamp-2 leading-snug`}
+                        >
+                          {evento.titulo}
+                        </h2>
+                        {evento.categoria && (
+                          <span className="inline-block mt-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                            Eixo {evento.categoria}
+                            {evento.organizador_nome ? ` · ${evento.organizador_nome}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
                     <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
                       <div className="flex items-center gap-2">
@@ -276,45 +367,75 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           {evento.data_formatada || evento.data_inicio}
                         </span>
                       </div>
+                      {evento.horario_formatado && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                          <span className="truncate font-mono tabular-nums">{evento.horario_formatado}</span>
+                        </div>
+                      )}
                       <div className="flex items-center gap-2">
                         <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                         <span className="truncate">{evento.local}</span>
                       </div>
-                      <div className="flex items-center gap-2 tabular-nums">
-                        <Users className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        <span className="font-mono tabular-nums">{evento.inscritos_count || 0}</span>
-                        <span>inscritos</span>
-                        {evento.organizador_nome && (
-                          <>
-                            <span>·</span>
-                            <span className="truncate">{evento.organizador_nome}</span>
-                          </>
-                        )}
+                    </div>
+
+                    {/* Discrete Available Spots Bar */}
+                    <div className="pt-1 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
+                          <Users className="w-3.5 h-3.5 shrink-0" />
+                          <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                            {ocupadas}/{totalVagas}
+                          </span>{' '}
+                          vagas
+                        </span>
+                        <span
+                          className={`font-mono tabular-nums font-bold ${
+                            disponiveis === 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : pctOcupado >= 85
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-emerald-700 dark:text-emerald-400'
+                          }`}
+                        >
+                          {disponiveis === 0 ? 'Lotado' : `${disponiveis} disponíveis`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full bg-gradient-to-r ${
+                            pctOcupado >= 90 ? 'from-rose-500 to-red-600' : theme.progressBarGradient
+                          } transition-all duration-500`}
+                          style={{ width: `${Math.max(4, pctOcupado)}%` }}
+                        />
                       </div>
                     </div>
                   </div>
 
                   {/* Card Actions */}
-                  <div className="pt-3.5 mt-3 sm:pt-4 sm:mt-4 border-t border-slate-100 dark:border-white/10 space-y-2.5">
+                  <div className="pt-3 border-t border-slate-100/90 dark:border-white/10 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onOpenDetails(evento)}
-                        className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1 transition-colors"
+                        className="text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold flex items-center gap-1 group/btn cursor-pointer py-1 transition-colors"
                       >
                         <span>Ver detalhes</span>
                         <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
                       </button>
 
                       {isInscrito ? (
-                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800">
+                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
                           Inscrito ✓
                         </span>
                       ) : evento.status === 'PUBLICADO' ? (
                         <button
                           type="button"
-                          onClick={() => onQuickInscrever(evento.id_evento)}
-                          className="px-3.5 py-1.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-semibold rounded-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-600/25 active:scale-[0.98] shadow-xs cursor-pointer min-h-[34px] whitespace-nowrap"
+                          onClick={() => {
+                            setQuickConsentAccepted(false);
+                            setPendingEnrollEvent(evento);
+                          }}
+                          className={`px-4 py-1.5 ${theme.ctaButtonClass} text-white text-xs font-bold rounded-xl transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] shadow-xs cursor-pointer min-h-[36px] whitespace-nowrap`}
                         >
                           Inscrever-se
                         </button>
@@ -362,6 +483,107 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
           )}
         </>
+      )}
+
+      {pendingEnrollEvent && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quick-enroll-lgpd-title"
+        >
+          <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl p-5 sm:p-6 space-y-4 iv-modal-in">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2
+                    id="quick-enroll-lgpd-title"
+                    className="font-display text-base font-bold text-slate-900 dark:text-slate-50"
+                  >
+                    Confirmar Inscrição (LGPD)
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                    {pendingEnrollEvent.titulo}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingEnrollEvent(null);
+                  setQuickConsentAccepted(false);
+                }}
+                aria-label="Cancelar confirmação de inscrição"
+                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="flex items-start gap-2.5">
+                <input
+                  id="quick-enroll-lgpd-checkbox"
+                  type="checkbox"
+                  checked={quickConsentAccepted}
+                  onChange={(e) => setQuickConsentAccepted(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-700 focus:ring-emerald-500 cursor-pointer shrink-0"
+                />
+                <label
+                  htmlFor="quick-enroll-lgpd-checkbox"
+                  className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed cursor-pointer"
+                >
+                  Autorizo o tratamento dos meus dados de inscrição e frequência segundo a{' '}
+                  <button
+                    type="button"
+                    onClick={() => openLegalDocumentModal('privacidade')}
+                    className="font-bold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 cursor-pointer"
+                  >
+                    Política de Privacidade (LGPD)
+                  </button>{' '}
+                  e declaro ciência da{' '}
+                  <button
+                    type="button"
+                    onClick={() => openLegalDocumentModal('cancelamento')}
+                    className="font-bold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 cursor-pointer"
+                  >
+                    Política de Cancelamento
+                  </button>
+                  .
+                </label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingEnrollEvent(null);
+                  setQuickConsentAccepted(false);
+                }}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={!quickConsentAccepted}
+                onClick={() => {
+                  const eventId = pendingEnrollEvent.id_evento;
+                  setPendingEnrollEvent(null);
+                  setQuickConsentAccepted(false);
+                  onQuickInscrever(eventId);
+                }}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm cursor-pointer"
+              >
+                Confirmar Inscrição
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Usuario } from '../../types';
 import { Logo } from '../common/Logo';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { openLegalDocumentModal } from '../../utils/accessibility';
 import {
   Clock,
   ArrowRight,
@@ -49,15 +50,8 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     nome: string;
     email: string;
     matricula?: string | null;
-    verificationMode?: 'simulated';
-    simulatedVerification?: {
-      code: string;
-      token: string;
-      expiresAt: string;
-      notice: string;
-    };
     emailPreviewUrl?: string;
-    emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'simulated';
+    emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
   } | null>(null);
 
   const [verificationCode, setVerificationCode] = useState('');
@@ -77,7 +71,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     type: 'success' | 'error';
     message: string;
     previewUrl?: string;
-    provider?: 'smtp' | 'resend' | 'ethereal_test' | 'simulated';
+    provider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
   } | null>(null);
 
   useEffect(() => {
@@ -181,14 +175,12 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
         nome: data.user?.nome || nome.trim(),
         email: data.user?.email || email.trim().toLowerCase(),
         matricula: data.user?.matricula,
-        verificationMode: data.verificationMode,
-        simulatedVerification: data.simulatedVerification,
         emailPreviewUrl: data.emailPreviewUrl,
         emailProvider: data.emailProvider,
       });
 
       if (data.requiresEmailVerification) {
-        setResendCooldown(10);
+        setResendCooldown(60);
       }
     } catch (err: any) {
       setError(
@@ -200,50 +192,6 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     }
   };
 
-  const handleConfirmSimulatedToken = async () => {
-    if (!submittedState?.simulatedVerification?.token || isVerifyingCode) return;
-
-    setIsVerifyingCode(true);
-    setCodeFeedback(null);
-
-    try {
-      const response = await fetch('/api/auth/verify-email', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({
-          token: submittedState.simulatedVerification.token,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (response.ok && data.success) {
-        setCodeFeedback({
-          type: 'success',
-          message: data.message || 'E-mail verificado por simulação!',
-        });
-        if (data.token && data.user) {
-          setVerifiedSession({ user: data.user, token: data.token });
-        }
-      } else {
-        setCodeFeedback({
-          type: 'error',
-          message: data.message || 'Não foi possível concluir a verificação simulada.',
-        });
-      }
-    } catch {
-      setCodeFeedback({
-        type: 'error',
-        message: 'Falha de comunicação ao validar verificação simulada.',
-      });
-    } finally {
-      setIsVerifyingCode(false);
-    }
-  };
-
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!submittedState || isVerifyingCode) return;
@@ -252,7 +200,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     if (cleanCode.length !== 6) {
       setCodeFeedback({
         type: 'error',
-        message: 'Digite os 6 dígitos do código da simulação.',
+        message: 'Digite os 6 dígitos do código enviado para seu e-mail.',
       });
       return;
     }
@@ -278,7 +226,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
       if (response.ok && data.success) {
         setCodeFeedback({
           type: 'success',
-          message: data.message || 'E-mail verificado por simulação!',
+          message: data.message || 'E-mail confirmado com sucesso!',
         });
         if (data.token && data.user) {
           setVerifiedSession({ user: data.user, token: data.token });
@@ -318,18 +266,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.success) {
-        setResendCooldown(10);
-        if (data.simulatedVerification) {
-          setSubmittedState((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  verificationMode: 'simulated',
-                  simulatedVerification: data.simulatedVerification,
-                }
-              : prev
-          );
-        }
+        setResendCooldown(60);
         setResendFeedback({
           type: 'success',
           message: data.message,
@@ -342,13 +279,13 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
         }
         setResendFeedback({
           type: 'error',
-          message: data.message || 'Erro ao gerar nova verificação.',
+          message: data.message || 'Erro ao reenviar e-mail de confirmação.',
         });
       }
     } catch {
       setResendFeedback({
         type: 'error',
-        message: 'Falha de conexão ao tentar gerar novo código.',
+        message: 'Falha de conexão ao tentar reenviar o e-mail.',
       });
     } finally {
       setIsResending(false);
@@ -357,8 +294,8 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
   if (submittedState) {
     const isStudentFlow = submittedState.mode === 'student_verify_email';
-    const simulatedPayload = submittedState.simulatedVerification;
     const activePreviewUrl = resendFeedback?.previewUrl || submittedState.emailPreviewUrl;
+    const activeProvider = resendFeedback?.provider || submittedState.emailProvider;
 
     return (
       <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative transition-colors">
@@ -387,25 +324,24 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-50 mb-2">
             {verifiedSession
-              ? 'E-mail verificado por simulação!'
+              ? 'Conta ativada com sucesso!'
               : isStudentFlow
-              ? 'Verificação Simulada de E-mail'
+              ? 'Confirme seu e-mail'
               : 'Solicitação enviada para análise'}
           </h2>
 
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-md mx-auto mb-6">
             {verifiedSession ? (
               <>
-                A verificação simulada de{' '}
+                O endereço{' '}
                 <strong className="text-slate-900 dark:text-white">{submittedState.email}</strong> foi
-                concluída e persistida no servidor. Seu acesso de participante está liberado!
+                confirmado com sucesso. Seu acesso de participante está liberado!
               </>
             ) : isStudentFlow ? (
               <>
-                Cadastro realizado para{' '}
+                Enviamos um e-mail de confirmação para{' '}
                 <strong className="text-slate-900 dark:text-white">{submittedState.email}</strong>.
-                Não há aprovação administrativa para participantes — conclua a{' '}
-                <strong>verificação simulada abaixo</strong> para liberar seu acesso.
+                Clique no link recebido na sua caixa de entrada ou digite o código de 6 dígitos abaixo para ativar sua conta.
               </>
             ) : (
               <>
@@ -448,54 +384,20 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 }`}
               >
                 {verifiedSession
-                  ? 'E-mail verificado por simulação (Acesso liberado)'
+                  ? 'E-mail confirmado (Acesso liberado)'
                   : isStudentFlow
-                  ? 'Verificação simulada pendente'
+                  ? 'Aguardando confirmação de e-mail'
                   : 'Solicitação enviada — Aguardando aprovação'}
               </span>
             </div>
           </div>
 
-          {isStudentFlow && !verifiedSession && simulatedPayload && (
-            <div className="mb-5 p-4 bg-sky-50/90 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 rounded-2xl text-left text-xs text-sky-950 dark:text-sky-100 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-bold flex items-center gap-1.5 text-sky-900 dark:text-sky-200">
-                  <Mail className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0" />
-                  <span>Simulação de Verificação de E-mail (Demonstração)</span>
-                </p>
-                <span className="px-2 py-0.5 rounded bg-sky-200/80 dark:bg-sky-900 text-sky-900 dark:text-sky-200 font-bold text-[10px] uppercase tracking-wider shrink-0">
-                  Simulação
-                </span>
-              </div>
-
-              <p className="text-[11px] leading-relaxed text-sky-900/90 dark:text-sky-200/90">
-                {simulatedPayload.notice} Nenhum servidor externo de e-mail foi utilizado. Seu
-                cadastro permanece <strong>não verificado</strong> até você confirmar abaixo:
+          {isStudentFlow && !verifiedSession && activeProvider === 'console_dev' && (
+            <div className="mb-5 p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl text-left text-xs text-amber-900 dark:text-amber-200">
+              <p className="font-bold mb-0.5">Ambiente local de desenvolvimento</p>
+              <p className="text-[11px] leading-relaxed">
+                Nenhum provedor SMTP/Resend está configurado localmente. O link de ativação e o código de 6 dígitos foram registrados no console do servidor para testes.
               </p>
-
-              <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-sky-200 dark:border-sky-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Código simulado gerado
-                  </span>
-                  <span className="font-mono text-lg font-extrabold tracking-[0.25em] text-slate-900 dark:text-white">
-                    {simulatedPayload.code}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleConfirmSimulatedToken}
-                  disabled={isVerifyingCode}
-                  className="px-4 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 min-h-[40px]"
-                >
-                  {isVerifyingCode ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" />
-                  )}
-                  <span>Concluir Verificação Simulada</span>
-                </button>
-              </div>
             </div>
           )}
 
@@ -507,7 +409,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-300 underline"
               >
-                <span>Abrir pré-visualização</span>
+                <span>Abrir e-mail na caixa de testes (Ethereal)</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -523,7 +425,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 className="block text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5"
               >
                 <KeyRound className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span>Ou digite o código simulado de 6 dígitos para confirmar no servidor:</span>
+                <span>Digite o código de 6 dígitos recebido no seu e-mail:</span>
               </label>
 
               <div className="flex flex-col sm:flex-row gap-2">
@@ -608,8 +510,8 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     )}
                     <span>
                       {resendCooldown > 0
-                        ? `Gerar novo código em ${resendCooldown}s`
-                        : 'Gerar novo código de verificação simulada'}
+                        ? `Reenviar e-mail em ${resendCooldown}s`
+                        : 'Reenviar e-mail de confirmação'}
                     </span>
                   </button>
                 )}
@@ -701,7 +603,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
             {perfil === 'PARTICIPANTE'
-              ? 'Participantes não precisam de aprovação administrativa — após o cadastro, basta concluir a verificação simulada de e-mail.'
+              ? 'Participantes recebem um e-mail de confirmação logo após o cadastro para ativar a conta.'
               : 'Solicitações de professores passam obrigatoriamente por análise e aprovação de um administrador.'}
           </p>
         </div>
@@ -844,27 +746,46 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 pt-1">
-            <input
-              type="checkbox"
-              id="termos"
-              checked={termosAceitos}
-              onChange={(e) => setTermosAceitos(e.target.checked)}
-              disabled={isSubmitting}
-              className="mt-1 w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-700 focus:ring-emerald-500 cursor-pointer shrink-0"
-            />
-            <label
-              htmlFor="termos"
-              className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed cursor-pointer"
+          <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+            <div className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                id="termos"
+                checked={termosAceitos}
+                onChange={(e) => setTermosAceitos(e.target.checked)}
+                disabled={isSubmitting}
+                aria-describedby="termos-lgpd-hint"
+                className="mt-0.5 w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-700 focus:ring-emerald-500 cursor-pointer shrink-0"
+              />
+              <label
+                htmlFor="termos"
+                className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer"
+              >
+                Li e concordo com os{' '}
+                <button
+                  type="button"
+                  onClick={() => openLegalDocumentModal('termos')}
+                  className="text-emerald-700 dark:text-emerald-400 font-bold underline underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
+                >
+                  Termos de Uso
+                </button>{' '}
+                e com a{' '}
+                <button
+                  type="button"
+                  onClick={() => openLegalDocumentModal('privacidade')}
+                  className="text-emerald-700 dark:text-emerald-400 font-bold underline underline-offset-2 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
+                >
+                  Política de Privacidade (LGPD)
+                </button>{' '}
+                do IFCE Iventus.
+              </label>
+            </div>
+            <p
+              id="termos-lgpd-hint"
+              className="pl-6 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed"
             >
-              Li e concordo com os{' '}
-              <span className="text-emerald-700 dark:text-emerald-400 font-bold">Termos de Uso</span>{' '}
-              e{' '}
-              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                Política de Privacidade
-              </span>{' '}
-              do IFCE Iventus.
-            </label>
+              Seus dados acadêmicos (nome, e-mail e matrícula) são tratados exclusivamente para gestão de eventos, controle de presença e emissão/validação de certificados.
+            </p>
           </div>
 
           <button
@@ -884,7 +805,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             ) : (
               <span>
                 {perfil === 'PARTICIPANTE'
-                  ? 'Cadastrar e Iniciar Verificação Simulada'
+                  ? 'Cadastrar e Enviar Confirmação por E-mail'
                   : 'Enviar Solicitação de Professor'}
               </span>
             )}

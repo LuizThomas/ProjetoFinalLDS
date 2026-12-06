@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
-import { X, Heart, Calendar, Clock, MapPin } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Heart, Calendar, Clock, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Evento, Atividade, PerfilUsuario } from '../../types';
 import { EventBanner } from '../../utils/eventImages';
+import { getEventTheme } from '../../utils/eventThemes';
+import { openLegalDocumentModal } from '../../utils/accessibility';
 
 interface EventDetailsModalProps {
   evento: Evento | null;
@@ -27,6 +29,14 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
   onCancelarInscricao,
   atividades,
 }) => {
+  const [lgpdAccepted, setLgpdAccepted] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLgpdAccepted(false);
+    setConsentError(null);
+  }, [isOpen, evento?.id_evento]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) onClose();
@@ -38,9 +48,27 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
   if (!isOpen || !evento) return null;
 
   const eventAtividades = atividades.filter((a) => a.id_evento === evento.id_evento);
+  const theme = getEventTheme(evento);
+  const TypeIcon = theme.icon;
+
+  const handleConfirmInscricao = () => {
+    if (!lgpdAccepted) {
+      setConsentError(
+        'Confirme a ciência da Política de Privacidade (LGPD) e das regras de cancelamento para concluir sua inscrição.'
+      );
+      return;
+    }
+    setConsentError(null);
+    onInscrever(evento.id_evento);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="event-details-modal-title"
+    >
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl shadow-slate-950/30 dark:shadow-black/75 iv-modal-in my-auto">
         <button
           type="button"
@@ -78,7 +106,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Inscritos:</span>
                   <span className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-100">
-                    {evento.inscritos_count || 0} vagas ocupadas
+                    {evento.inscritos_count || 0} / {evento.limite_vagas || 100} vagas
                   </span>
                 </div>
               </div>
@@ -96,7 +124,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onInscrever(evento.id_evento)}
+                  onClick={handleConfirmInscricao}
                   disabled={evento.status !== 'PUBLICADO'}
                   className={`flex-1 py-2.5 font-bold text-xs rounded-xl shadow-sm transition-all duration-300 ease-out min-h-[42px] ${
                     evento.status === 'PUBLICADO'
@@ -117,7 +145,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
                     : 'border-slate-300 dark:border-slate-700 text-slate-400 hover:text-red-500'
                 }`}
                 title="Favoritar evento"
-                aria-label="Favoritar evento"
+                aria-label={isFavorito ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
               >
                 <Heart className={`w-5 h-5 ${isFavorito ? 'fill-current' : ''}`} />
               </button>
@@ -127,10 +155,21 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
           {/* Right Column */}
           <div className="flex-1 space-y-4 pr-0 sm:pr-6">
             <div>
-              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
-                Detalhes do Evento
-              </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 leading-snug tracking-tight">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${theme.badgeClass}`}
+                >
+                  <TypeIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{theme.tipo}</span>
+                </span>
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  {evento.carga_horaria || 20}h certificadas
+                </span>
+              </div>
+              <h2
+                id="event-details-modal-title"
+                className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 leading-snug tracking-tight"
+              >
                 {evento.titulo}
               </h2>
             </div>
@@ -204,6 +243,62 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
               </div>
             )}
 
+            {!isInscrito && evento.status === 'PUBLICADO' && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    id={`event-lgpd-${evento.id_evento}`}
+                    type="checkbox"
+                    checked={lgpdAccepted}
+                    onChange={(e) => {
+                      setLgpdAccepted(e.target.checked);
+                      if (e.target.checked) setConsentError(null);
+                    }}
+                    aria-describedby={`event-lgpd-desc-${evento.id_evento}`}
+                    className="mt-0.5 w-4 h-4 rounded text-emerald-600 border-slate-300 dark:border-slate-700 focus:ring-emerald-500 cursor-pointer shrink-0"
+                  />
+                  <label
+                    htmlFor={`event-lgpd-${evento.id_evento}`}
+                    className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed cursor-pointer"
+                  >
+                    Autorizo o tratamento dos meus dados acadêmicos conforme a{' '}
+                    <button
+                      type="button"
+                      onClick={() => openLegalDocumentModal('privacidade')}
+                      className="font-bold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 cursor-pointer"
+                    >
+                      Política de Privacidade (LGPD)
+                    </button>{' '}
+                    e concordo com a{' '}
+                    <button
+                      type="button"
+                      onClick={() => openLegalDocumentModal('cancelamento')}
+                      className="font-bold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 cursor-pointer"
+                    >
+                      Política de Cancelamento
+                    </button>
+                    .
+                  </label>
+                </div>
+                <p
+                  id={`event-lgpd-desc-${evento.id_evento}`}
+                  className="pl-6 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>Dados utilizados exclusivamente para lista de presença e certificado.</span>
+                </p>
+                {consentError && (
+                  <p
+                    role="alert"
+                    className="pl-6 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{consentError}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="pt-3 md:hidden flex items-center gap-2.5">
               {isInscrito ? (
                 <button
@@ -216,7 +311,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => onInscrever(evento.id_evento)}
+                  onClick={handleConfirmInscricao}
                   disabled={evento.status !== 'PUBLICADO'}
                   className={`flex-1 py-3 font-bold text-sm rounded-xl shadow-sm transition-all duration-300 ease-out min-h-[44px] ${
                     evento.status === 'PUBLICADO'
@@ -248,3 +343,4 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
     </div>
   );
 };
+

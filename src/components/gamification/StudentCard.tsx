@@ -13,6 +13,8 @@ import {
   Trophy,
   User as UserIcon,
   Zap,
+  Lock,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { Usuario } from '../../types';
 import {
@@ -21,13 +23,17 @@ import {
   DivisionId,
   GamificationSummary,
   InsigniaItem,
+  ROMAN_RANKS,
 } from '../../utils/gamification';
+import { RankBadgeEmblem } from './BadgeEmblems';
+import { CardBadgePickerModal } from './CardBadgePickerModal';
 
 interface StudentCardProps {
   user: Usuario;
   gamification: GamificationSummary;
   compact?: boolean;
   showProgressFooter?: boolean;
+  onUpdateCardBadges?: (badgeIds: string[] | null) => Promise<void>;
 }
 
 const DivisionCrestSvg: React.FC<{ division: DivisionDefinition }> = ({ division }) => {
@@ -192,10 +198,12 @@ export const StudentCard: React.FC<StudentCardProps> = ({
   gamification,
   compact = false,
   showProgressFooter = true,
+  onUpdateCardBadges,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, active: false });
   const [showDivisionsGuide, setShowDivisionsGuide] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const { division } = gamification;
 
@@ -392,18 +400,18 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 compact ? 'p-3.5' : 'p-4 sm:p-5'
               }`}
             >
-              {/* Bloco Inferior Esquerdo: Brasão grande + 2 pílulas de Rank */}
+              {/* Bloco Inferior Esquerdo: Brasão grande + Pílulas de Patente e Nível */}
               <div className="sm:col-span-5 flex flex-col items-center justify-center gap-2.5 sm:border-r sm:border-white/10 sm:pr-3">
                 <DivisionCrestSvg division={division} />
 
                 <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
                   <span className="px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/25 font-mono text-[11px] font-extrabold tabular-nums text-white shadow-sm whitespace-nowrap">
-                    #{gamification.rankGeral} Geral
+                    Nível {gamification.level}
                   </span>
                   <span
                     className={`px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/25 font-mono text-[11px] font-extrabold tabular-nums ${division.accentText} shadow-sm whitespace-nowrap`}
                   >
-                    #{gamification.rankDivisao} Divisão
+                    {division.shortName}
                   </span>
                 </div>
               </div>
@@ -478,6 +486,98 @@ export const StudentCard: React.FC<StudentCardProps> = ({
               </div>
             </div>
 
+            {/* 4.5. SELOS EM DESTAQUE NA CARTA (5 SLOTS) */}
+            <div className={`relative px-4 ${compact ? 'pb-3.5' : 'pb-4'} pt-1`}>
+              <div className="rounded-2xl bg-black/35 border border-white/15 p-2.5 sm:p-3 backdrop-blur-xs">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-200 truncate">
+                      Selos em Destaque ({gamification.cardBadgeSlots.filter((s) => s.displayRank > 0).length}/5)
+                    </p>
+                    <p className="text-[9px] text-slate-400 truncate">
+                      {gamification.hasCustomCardBadges
+                        ? 'Seleção fixa · evolui ao subir de Rank'
+                        : 'Automático · exibe seus selos mais recentes'}
+                    </p>
+                  </div>
+                  {onUpdateCardBadges && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPickerOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[10px] font-bold text-white flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      <span>Escolher 5</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-5 gap-1.5">
+                  {gamification.cardBadgeSlots.map((slot) => {
+                    const fam = slot.family;
+                    const unlocked = slot.displayRank > 0 && fam !== null;
+                    const rankLabel = unlocked ? `Rank ${ROMAN_RANKS[slot.displayRank - 1]}` : fam ? 'Bloq.' : 'Vazio';
+
+                    return (
+                      <button
+                        key={slot.slotIndex}
+                        type="button"
+                        disabled={!onUpdateCardBadges}
+                        onClick={() => onUpdateCardBadges && setPickerOpen(true)}
+                        title={
+                          fam
+                            ? `${fam.title} · ${unlocked ? rankLabel : 'Ainda não desbloqueado'}`
+                            : 'Slot disponível — clique para escolher um selo'
+                        }
+                        className={`relative rounded-xl border p-1.5 flex flex-col items-center justify-center transition-all min-h-[68px] ${
+                          unlocked
+                            ? 'bg-gradient-to-b from-[#16273c]/95 to-[#0b1320]/95 border-sky-400/30 shadow-xs hover:border-white/40'
+                            : 'bg-slate-950/65 border-dashed border-white/15 hover:border-white/30'
+                        } ${onUpdateCardBadges ? 'cursor-pointer' : 'cursor-default'}`}
+                      >
+                        {fam ? (
+                          <>
+                            <div className="relative">
+                              <RankBadgeEmblem
+                                shape={fam.shape}
+                                emblemType={fam.emblemType}
+                                rank={unlocked ? slot.displayRank : 1}
+                                unlocked={unlocked}
+                                size="xs"
+                              />
+                              {!unlocked && (
+                                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-slate-950 border border-white/20 flex items-center justify-center">
+                                  <Lock className="w-2 h-2 text-slate-400" />
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[8.5px] font-bold text-white/95 truncate max-w-full mt-1 leading-none">
+                              {fam.title}
+                            </span>
+                            <span className="text-[8px] font-mono text-slate-300/80 leading-none mt-0.5">
+                              {rankLabel}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <div className="w-7 h-7 rounded-full border border-dashed border-white/15 flex items-center justify-center text-slate-500">
+                              <Lock className="w-3 h-3 opacity-60" />
+                            </div>
+                            <span className="text-[8px] font-semibold text-slate-500 mt-1 leading-none">
+                              Slot {slot.slotIndex + 1}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* 5. RODAPÉ DA CARTA */}
             <div className="relative px-4 py-2 bg-black/55 border-t border-white/15 text-center">
               <p className="text-[10px] font-semibold tracking-wider text-slate-300/90">
@@ -487,6 +587,23 @@ export const StudentCard: React.FC<StudentCardProps> = ({
           </div>
         </div>
       </div>
+
+      {onUpdateCardBadges && (
+        <CardBadgePickerModal
+          isOpen={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          badgeFamilies={gamification.badgeFamilies}
+          initialSelectedIds={
+            user.card_badges && user.card_badges.length > 0
+              ? user.card_badges
+              : gamification.cardBadgeSlots
+                  .map((s) => s.family?.id)
+                  .filter((id): id is NonNullable<typeof id> => Boolean(id))
+          }
+          hasCustomCardBadges={gamification.hasCustomCardBadges}
+          onSave={onUpdateCardBadges}
+        />
+      )}
 
       {/* Subtle Progress Strip + Division Ladder Toggle below the collectible card */}
       {showProgressFooter && (

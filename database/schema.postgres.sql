@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS usuario (
     foto_perfil TEXT,
     telefone VARCHAR(30),
     materias VARCHAR(200),
+    card_badges JSONB,
     aprovado_por INT REFERENCES usuario(id_usuario) ON DELETE SET NULL,
     decisao_em TIMESTAMP WITH TIME ZONE,
     motivo_decisao TEXT,
@@ -56,6 +57,7 @@ ALTER TABLE usuario ADD COLUMN IF NOT EXISTS email_verificado_em TIMESTAMP WITH 
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS foto_perfil TEXT;
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telefone VARCHAR(30);
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS materias VARCHAR(200);
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS card_badges JSONB;
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS aprovado_por INT REFERENCES usuario(id_usuario) ON DELETE SET NULL;
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS decisao_em TIMESTAMP WITH TIME ZONE;
 ALTER TABLE usuario ADD COLUMN IF NOT EXISTS motivo_decisao TEXT;
@@ -119,11 +121,19 @@ CREATE TABLE IF NOT EXISTS evento (
     local VARCHAR(150) NOT NULL,
     modalidade VARCHAR(20) NOT NULL DEFAULT 'Presencial' CHECK (modalidade IN ('Presencial', 'Online')),
     status VARCHAR(20) NOT NULL DEFAULT 'RASCUNHO' CHECK (status IN ('RASCUNHO', 'PUBLICADO', 'ENCERRADO', 'CANCELADO')),
+    categoria VARCHAR(40),
+    tipo_evento VARCHAR(80),
+    carga_horaria INT NOT NULL DEFAULT 20,
+    limite_vagas INT NOT NULL DEFAULT 100,
     horario_formatado VARCHAR(80),
     data_formatada VARCHAR(120),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE evento ADD COLUMN IF NOT EXISTS categoria VARCHAR(40);
+ALTER TABLE evento ADD COLUMN IF NOT EXISTS tipo_evento VARCHAR(80);
+ALTER TABLE evento ADD COLUMN IF NOT EXISTS carga_horaria INT NOT NULL DEFAULT 20;
+ALTER TABLE evento ADD COLUMN IF NOT EXISTS limite_vagas INT NOT NULL DEFAULT 100;
 ALTER TABLE evento ADD COLUMN IF NOT EXISTS horario_formatado VARCHAR(80);
 ALTER TABLE evento ADD COLUMN IF NOT EXISTS data_formatada VARCHAR(120);
 ALTER TABLE evento ALTER COLUMN banner_url TYPE TEXT;
@@ -188,12 +198,26 @@ CREATE TABLE IF NOT EXISTS favorito (
     PRIMARY KEY (id_usuario, id_evento)
 );
 
--- 11. Índices de Integridade e Performance por Evento
+-- 11. Tabela FEEDBACK_EVENTO
+CREATE TABLE IF NOT EXISTS feedback_evento (
+    id_feedback SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+    id_evento INT NOT NULL REFERENCES evento(id_evento) ON DELETE CASCADE,
+    nota INT NOT NULL CHECK (nota BETWEEN 1 AND 5),
+    comentario TEXT,
+    check_in_confirmado BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_feedback_usuario_evento UNIQUE (id_usuario, id_evento)
+);
+
+-- 12. Índices de Integridade e Performance por Evento
 CREATE INDEX IF NOT EXISTS idx_evento_organizador ON evento(id_organizador);
 CREATE INDEX IF NOT EXISTS idx_atividade_evento ON atividade(id_evento);
 CREATE INDEX IF NOT EXISTS idx_inscricao_atividade ON inscricao(id_atividade);
 CREATE INDEX IF NOT EXISTS idx_inscricao_usuario ON inscricao(id_usuario);
 CREATE INDEX IF NOT EXISTS idx_frequencia_inscricao ON frequencia(id_inscricao);
+CREATE INDEX IF NOT EXISTS idx_feedback_usuario ON feedback_evento(id_usuario);
+CREATE INDEX IF NOT EXISTS idx_feedback_evento ON feedback_evento(id_evento);
 
 -- Nota: O primeiro administrador do ambiente de produção deve ser criado pela tela inicial
 -- de configuração do sistema ou pelas variáveis INITIAL_ADMIN_EMAIL / INITIAL_ADMIN_PASSWORD.

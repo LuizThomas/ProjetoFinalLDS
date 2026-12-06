@@ -41,27 +41,53 @@ export interface RegisterInput {
   baseUrl?: string;
 }
 
-export interface SimulatedVerificationPayload {
-  code: string;
-  token: string;
-  expiresAt: string;
-  notice: string;
-}
-
 export interface RegisterResult {
   success: boolean;
   requiresEmailVerification: boolean;
   requiresAdminApproval: boolean;
-  verificationMode?: 'simulated';
-  simulatedVerification?: SimulatedVerificationPayload;
   message: string;
   user?: Omit<Usuario, 'senha_hash'>;
   emailPreviewUrl?: string;
-  emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'simulated';
+  emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
   storage: 'postgresql' | 'memory_preview';
 }
 
 const PUBLIC_REGISTER_PERFIS = ['PARTICIPANTE', 'PROFESSOR'] as const;
+
+const VALID_BADGE_FAMILY_IDS = new Set([
+  'cirurgico',
+  'destruidor',
+  'disciplinado',
+  'enciclopedico',
+  'implacavel',
+  'pesquisador',
+  'voz_ativa',
+]);
+
+function normalizeCardBadges(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined) return null;
+  let arr: unknown[] | null = null;
+  if (Array.isArray(raw)) {
+    arr = raw;
+  } else if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) arr = parsed;
+    } catch {
+      return null;
+    }
+  }
+  if (!arr) return null;
+  const unique: string[] = [];
+  for (const item of arr) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    if (!VALID_BADGE_FAMILY_IDS.has(clean)) continue;
+    if (!unique.includes(clean)) unique.push(clean);
+    if (unique.length >= 5) break;
+  }
+  return unique.length > 0 ? unique : null;
+}
 
 export function sanitizeUser(u: any): Omit<Usuario, 'senha_hash'> {
   return {
@@ -76,6 +102,7 @@ export function sanitizeUser(u: any): Omit<Usuario, 'senha_hash'> {
     foto_perfil: u.foto_perfil ?? null,
     telefone: u.telefone ?? null,
     materias: u.materias ?? null,
+    card_badges: normalizeCardBadges(u.card_badges),
     aprovado_por: u.aprovado_por ?? null,
     decisao_em: u.decisao_em ?? null,
     motivo_decisao: u.motivo_decisao ?? null,
@@ -313,7 +340,7 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
 
   if (isConfiguredWithRealDatabase) {
     try {
-      const createdUser = await withTransaction(async (client) => {
+      const txResult = await withTransaction(async (client) => {
         const existingUserResult = await client.query(
           'SELECT id_usuario, email, matricula, perfil, status_conta FROM usuario WHERE LOWER(email) = LOWER($1) OR ($2::text IS NOT NULL AND LOWER(matricula) = LOWER($2))',
           [email, isAutoMatricula ? null : matricula]
@@ -373,34 +400,48 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
 
         const insertedUser = result.rows[0];
 
+        let emailResult: Awaited<ReturnType<typeof sendVerificationEmail>> | null = null;
         if (isStudent && tokenPair && codePair) {
           await client.query(
             `INSERT INTO email_verification_tokens (id_usuario, token_hash, code_hash, expires_at, ip_origem)
              VALUES ($1, $2, $3, $4, $5)`,
             [insertedUser.id_usuario, tokenPair.tokenHash, codePair.codeHash, expiresAt, input.ip || null]
           );
+
+          try {
+            emailResult = await sendVerificationEmail({
+              toEmail: insertedUser.email,
+              nome: insertedUser.nome,
+              rawToken: tokenPair.rawToken,
+              verificationCode: codePair.code,
+              baseUrl: input.baseUrl,
+            });
+          } catch (emailErr: any) {
+            if (!emailErr.statusCode) emailErr.statusCode = 502;
+            if (!emailErr.errorCode) emailErr.errorCode = 'EMAIL_DELIVERY_FAILED';
+            throw emailErr;
+          }
         }
 
-        return insertedUser;
+        return { insertedUser, emailResult };
       });
 
-      if (isStudent && tokenPair && codePair) {
+      const { insertedUser: createdUser, emailResult } = txResult;
+
+      if (isStudent && emailResult) {
         return {
           success: true,
           requiresEmailVerification: true,
           requiresAdminApproval: false,
-          verificationMode: 'simulated',
-          simulatedVerification: {
-            code: codePair.code,
-            token: tokenPair.rawToken,
-            expiresAt,
-            notice:
-              'Recurso de demonstração: verificação de e-mail simulada localmente sem envio por servidor externo.',
-          },
           message:
-            'Cadastro realizado! Conclua a verificação simulada de e-mail para liberar seu acesso de participante.',
+            emailResult.provider === 'ethereal_test'
+              ? 'Cadastro realizado! Enviamos o link de ativação e o código para a caixa de testes Ethereal.'
+              : emailResult.provider === 'console_dev'
+              ? 'Cadastro realizado! Em modo local sem SMTP, confira o link e código no console do servidor.'
+              : 'Cadastro realizado! Enviamos um e-mail com o link de ativação e o código de 6 dígitos para sua caixa de entrada.',
           user: sanitizeUser(createdUser),
-          emailProvider: 'simulated',
+          emailPreviewUrl: emailResult.previewUrl,
+          emailProvider: emailResult.provider,
           storage: 'postgresql',
         };
       }
@@ -461,7 +502,7 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
   inMemoryUsers.push(newUser);
 
   if (isStudent && tokenPair && codePair) {
-    inMemoryVerificationTokens.push({
+    const tokenEntry = {
       id: inMemoryVerificationTokens.length + 1,
       id_usuario: newUser.id_usuario,
       token_hash: tokenPair.tokenHash,
@@ -471,24 +512,39 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
       used_at: null,
       ip_origem: input.ip || null,
       created_at: new Date().toISOString(),
-    });
+    };
+    inMemoryVerificationTokens.push(tokenEntry);
+
+    let emailResult: Awaited<ReturnType<typeof sendVerificationEmail>>;
+    try {
+      emailResult = await sendVerificationEmail({
+        toEmail: newUser.email,
+        nome: newUser.nome,
+        rawToken: tokenPair.rawToken,
+        verificationCode: codePair.code,
+        baseUrl: input.baseUrl,
+      });
+    } catch (emailErr) {
+      const uIdx = inMemoryUsers.findIndex((u) => u.id_usuario === newUser.id_usuario);
+      if (uIdx !== -1) inMemoryUsers.splice(uIdx, 1);
+      const tIdx = inMemoryVerificationTokens.findIndex((t) => t.id === tokenEntry.id);
+      if (tIdx !== -1) inMemoryVerificationTokens.splice(tIdx, 1);
+      throw emailErr;
+    }
 
     return {
       success: true,
       requiresEmailVerification: true,
       requiresAdminApproval: false,
-      verificationMode: 'simulated',
-      simulatedVerification: {
-        code: codePair.code,
-        token: tokenPair.rawToken,
-        expiresAt,
-        notice:
-          'Recurso de demonstração: verificação de e-mail simulada localmente sem envio por servidor externo.',
-      },
       message:
-        'Cadastro realizado! Conclua a verificação simulada de e-mail para liberar seu acesso de participante.',
+        emailResult.provider === 'ethereal_test'
+          ? 'Cadastro realizado! Enviamos o link de ativação e o código para a caixa de testes Ethereal.'
+          : emailResult.provider === 'console_dev'
+          ? 'Cadastro realizado! Em modo local sem SMTP, confira o link e código no console do servidor.'
+          : 'Cadastro realizado! Enviamos um e-mail com o link de ativação e o código de 6 dígitos para sua caixa de entrada.',
       user: sanitizeUser(newUser),
-      emailProvider: 'simulated',
+      emailPreviewUrl: emailResult.previewUrl,
+      emailProvider: emailResult.provider,
       storage: 'memory_preview',
     };
   }
@@ -507,7 +563,6 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
 export async function verifyEmailToken(rawToken: string): Promise<{
   success: boolean;
   message: string;
-  verificationMode?: 'simulated';
   user?: Omit<Usuario, 'senha_hash'>;
   token?: string;
 }> {
@@ -583,13 +638,9 @@ export async function verifyEmailToken(rawToken: string): Promise<{
     );
 
     const sanitized = sanitizeUser(updatedUser.rows[0]);
-    const isParticipant = sanitized.perfil === 'PARTICIPANTE';
     return {
       success: true,
-      verificationMode: isParticipant ? 'simulated' : undefined,
-      message: isParticipant
-        ? 'E-mail verificado por simulação! Seu acesso como participante foi liberado.'
-        : 'E-mail confirmado com sucesso! Sua conta foi ativada e já pode ser utilizada.',
+      message: 'E-mail confirmado com sucesso! Sua conta foi ativada e seu acesso já está liberado.',
       user: sanitized,
       token: buildSignedSessionForUser(sanitized),
     };
@@ -636,13 +687,9 @@ export async function verifyEmailToken(rawToken: string): Promise<{
   }
 
   const sanitized = sanitizeUser(user);
-  const isParticipant = sanitized.perfil === 'PARTICIPANTE';
   return {
     success: true,
-    verificationMode: isParticipant ? 'simulated' : undefined,
-    message: isParticipant
-      ? 'E-mail verificado por simulação! Seu acesso como participante foi liberado.'
-      : 'E-mail confirmado com sucesso! Sua conta foi ativada e já pode ser utilizada.',
+    message: 'E-mail confirmado com sucesso! Sua conta foi ativada e seu acesso já está liberado.',
     user: sanitized,
     token: buildSignedSessionForUser(sanitized),
   };
@@ -654,7 +701,6 @@ export async function verifyEmailCode(params: {
 }): Promise<{
   success: boolean;
   message: string;
-  verificationMode?: 'simulated';
   user?: Omit<Usuario, 'senha_hash'>;
   token?: string;
 }> {
@@ -771,13 +817,9 @@ export async function verifyEmailCode(params: {
     );
 
     const sanitized = sanitizeUser(updatedUser.rows[0]);
-    const isParticipant = sanitized.perfil === 'PARTICIPANTE';
     return {
       success: true,
-      verificationMode: isParticipant ? 'simulated' : undefined,
-      message: isParticipant
-        ? 'E-mail verificado por simulação! Seu acesso como participante foi liberado.'
-        : 'E-mail confirmado com sucesso! Sua conta foi ativada.',
+      message: 'E-mail confirmado com sucesso! Sua conta foi ativada e seu acesso já está liberado.',
       user: sanitized,
       token: buildSignedSessionForUser(sanitized),
     };
@@ -846,13 +888,9 @@ export async function verifyEmailCode(params: {
   }
 
   const sanitized = sanitizeUser(user);
-  const isParticipant = sanitized.perfil === 'PARTICIPANTE';
   return {
     success: true,
-    verificationMode: isParticipant ? 'simulated' : undefined,
-    message: isParticipant
-      ? 'E-mail verificado por simulação! Seu acesso como participante foi liberado.'
-      : 'E-mail confirmado com sucesso! Sua conta foi ativada.',
+    message: 'E-mail confirmado com sucesso! Sua conta foi ativada e seu acesso já está liberado.',
     user: sanitized,
     token: buildSignedSessionForUser(sanitized),
   };
@@ -865,10 +903,8 @@ export async function resendVerificationEmail(params: {
 }): Promise<{
   success: boolean;
   message: string;
-  verificationMode?: 'simulated';
-  simulatedVerification?: SimulatedVerificationPayload;
   emailPreviewUrl?: string;
-  emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'simulated';
+  emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
 }> {
   await ensurePostgresSchema();
 
@@ -879,10 +915,10 @@ export async function resendVerificationEmail(params: {
     throw err;
   }
 
-  const cooldownCheck = checkRateLimit(`resend:cooldown:${email}`, 1, 10 * 1000);
+  const cooldownCheck = checkRateLimit(`resend:cooldown:${email}`, 1, 60 * 1000);
   if (!cooldownCheck.allowed) {
     const err = new Error(
-      `Aguarde ${cooldownCheck.retryAfterSeconds} segundos antes de gerar um novo código de verificação.`
+      `Aguarde ${cooldownCheck.retryAfterSeconds} segundos antes de solicitar um novo e-mail de confirmação.`
     );
     (err as any).statusCode = 429;
     (err as any).retryAfterSeconds = cooldownCheck.retryAfterSeconds;
@@ -930,22 +966,6 @@ export async function resendVerificationEmail(params: {
       [user.id_usuario, tokenPair.tokenHash, codePair.codeHash, expiresAt, params.ip || null]
     );
 
-    if (user.perfil === 'PARTICIPANTE') {
-      return {
-        success: true,
-        verificationMode: 'simulated',
-        simulatedVerification: {
-          code: codePair.code,
-          token: tokenPair.rawToken,
-          expiresAt,
-          notice:
-            'Recurso de demonstração: verificação de e-mail simulada localmente sem envio por servidor externo.',
-        },
-        message: 'Novo código de verificação simulada gerado! Conclua a etapa abaixo.',
-        emailProvider: 'simulated',
-      };
-    }
-
     const emailResult = await sendVerificationEmail({
       toEmail: user.email,
       nome: user.nome,
@@ -959,7 +979,9 @@ export async function resendVerificationEmail(params: {
       message:
         emailResult.provider === 'ethereal_test'
           ? 'Novo e-mail enviado para a caixa de testes Ethereal!'
-          : 'Novo e-mail de verificação enviado com sucesso! Confira sua caixa de entrada e spam.',
+          : emailResult.provider === 'console_dev'
+          ? 'Novo link e código de confirmação registrados no console do servidor (modo local).'
+          : 'Novo e-mail de confirmação enviado com sucesso! Confira sua caixa de entrada e spam.',
       emailPreviewUrl: emailResult.previewUrl,
       emailProvider: emailResult.provider,
     };
@@ -998,22 +1020,6 @@ export async function resendVerificationEmail(params: {
     created_at: nowIso,
   });
 
-  if (user.perfil === 'PARTICIPANTE') {
-    return {
-      success: true,
-      verificationMode: 'simulated',
-      simulatedVerification: {
-        code: codePair.code,
-        token: tokenPair.rawToken,
-        expiresAt,
-        notice:
-          'Recurso de demonstração: verificação de e-mail simulada localmente sem envio por servidor externo.',
-      },
-      message: 'Novo código de verificação simulada gerado! Conclua a etapa abaixo.',
-      emailProvider: 'simulated',
-    };
-  }
-
   const emailResult = await sendVerificationEmail({
     toEmail: user.email,
     nome: user.nome,
@@ -1027,7 +1033,9 @@ export async function resendVerificationEmail(params: {
     message:
       emailResult.provider === 'ethereal_test'
         ? 'Novo e-mail enviado para a caixa de testes Ethereal!'
-        : 'Novo e-mail de verificação enviado com sucesso! Confira sua caixa de entrada e spam.',
+        : emailResult.provider === 'console_dev'
+        ? 'Novo link e código de confirmação registrados no console do servidor (modo local).'
+        : 'Novo e-mail de confirmação enviado com sucesso! Confira sua caixa de entrada e spam.',
     emailPreviewUrl: emailResult.previewUrl,
     emailProvider: emailResult.provider,
   };
@@ -1142,7 +1150,7 @@ export async function requestPasswordReset(params: {
   success: boolean;
   message: string;
   emailPreviewUrl?: string;
-  emailProvider?: 'smtp' | 'resend' | 'ethereal_test';
+  emailProvider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
 }> {
   await ensurePostgresSchema();
 
@@ -1454,12 +1462,15 @@ export async function updateOwnProfile(
     telefone?: string | null;
     materias?: string | null;
     foto_perfil?: string | null;
+    card_badges?: string[] | null;
   }
 ): Promise<Omit<Usuario, 'senha_hash'>> {
   await ensurePostgresSchema();
 
   const sanitizedPhoto =
     updates.foto_perfil !== undefined ? sanitizeImageUrlOrDataUri(updates.foto_perfil) : undefined;
+  const sanitizedCardBadges =
+    updates.card_badges !== undefined ? normalizeCardBadges(updates.card_badges) : undefined;
 
   if (isConfiguredWithRealDatabase) {
     const existingRes = await query('SELECT * FROM usuario WHERE id_usuario = $1', [userId]);
@@ -1506,13 +1517,26 @@ export async function updateOwnProfile(
           : null
         : current.materias;
     const nextFoto = sanitizedPhoto !== undefined ? sanitizedPhoto : current.foto_perfil;
+    const nextCardBadges =
+      sanitizedCardBadges !== undefined
+        ? sanitizedCardBadges
+        : normalizeCardBadges(current.card_badges);
 
     const updated = await query(
       `UPDATE usuario
-       SET nome = $1, email = $2, matricula = $3, telefone = $4, materias = $5, foto_perfil = $6
-       WHERE id_usuario = $7
+       SET nome = $1, email = $2, matricula = $3, telefone = $4, materias = $5, foto_perfil = $6, card_badges = $7::jsonb
+       WHERE id_usuario = $8
        RETURNING *`,
-      [nextNome, nextEmail, nextMatricula, nextTelefone, nextMaterias, nextFoto, userId]
+      [
+        nextNome,
+        nextEmail,
+        nextMatricula,
+        nextTelefone,
+        nextMaterias,
+        nextFoto,
+        nextCardBadges ? JSON.stringify(nextCardBadges) : null,
+        userId,
+      ]
     );
     return sanitizeUser(updated.rows[0]);
   }
@@ -1533,6 +1557,7 @@ export async function updateOwnProfile(
     u.materias = updates.materias || null;
   }
   if (sanitizedPhoto !== undefined) u.foto_perfil = sanitizedPhoto;
+  if (sanitizedCardBadges !== undefined) u.card_badges = sanitizedCardBadges;
 
   return sanitizeUser(u);
 }

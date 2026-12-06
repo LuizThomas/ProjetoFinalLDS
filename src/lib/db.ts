@@ -73,6 +73,7 @@ export interface InMemoryUser {
   foto_perfil?: string | null;
   telefone?: string | null;
   materias?: string | null;
+  card_badges?: string[] | null;
   aprovado_por?: number | null;
   decisao_em?: string | null;
   motivo_decisao?: string | null;
@@ -116,6 +117,10 @@ export interface InMemoryEvent {
   local: string;
   modalidade: 'Presencial' | 'Online';
   status: 'RASCUNHO' | 'PUBLICADO' | 'ENCERRADO' | 'CANCELADO';
+  categoria?: 'Ensino' | 'Pesquisa' | 'Extensão' | 'Workshop';
+  tipo_evento?: string;
+  carga_horaria?: number;
+  limite_vagas?: number;
   horario_formatado: string;
   data_formatada: string;
   created_at: string;
@@ -166,6 +171,16 @@ export interface InMemoryCertificate {
   organizador_nome: string;
   carga_horaria: number;
   data_evento: string;
+}
+
+export interface InMemoryEventFeedback {
+  id_feedback: number;
+  id_evento: number;
+  id_usuario: number;
+  nota: number;
+  comentario: string | null;
+  check_in_confirmado: boolean;
+  created_at: string;
 }
 
 // Lazy demo data only used in non-production preview or explicit ENABLE_DEMO_MODE=true
@@ -314,6 +329,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'PUBLICADO',
         local: 'Campus Cedro - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Ensino',
+        tipo_evento: 'Simpósio / Mesa Redonda',
+        carga_horaria: 20,
+        limite_vagas: 120,
         horario_formatado: '08:00h - 18:00h',
         data_formatada: '16 a 18 de Maio de 2024',
         created_at: '2024-03-01T10:00:00Z',
@@ -333,6 +352,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'CANCELADO',
         local: 'Online',
         modalidade: 'Online',
+        categoria: 'Workshop',
+        tipo_evento: 'Oficina / Workshop',
+        carga_horaria: 8,
+        limite_vagas: 50,
         horario_formatado: '14:00h - 18:00h',
         data_formatada: '20 de Maio de 2024',
         created_at: '2024-03-10T11:00:00Z',
@@ -352,6 +375,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'PUBLICADO',
         local: 'Campus Cedro - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Pesquisa',
+        tipo_evento: 'Feira / Exposição',
+        carga_horaria: 15,
+        limite_vagas: 100,
         horario_formatado: '13:00h - 15:00h',
         data_formatada: '05 de Junho de 2024',
         created_at: '2024-03-15T09:00:00Z',
@@ -371,6 +398,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'RASCUNHO',
         local: 'Campus Cedro - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Extensão',
+        tipo_evento: 'Palestra',
+        carga_horaria: 10,
+        limite_vagas: 80,
         horario_formatado: '09:00h - 11:30h',
         data_formatada: '10 de Junho de 2024',
         created_at: '2024-04-01T08:00:00Z',
@@ -390,6 +421,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'PUBLICADO',
         local: 'Online',
         modalidade: 'Online',
+        categoria: 'Workshop',
+        tipo_evento: 'Minicurso',
+        carga_horaria: 12,
+        limite_vagas: 45,
         horario_formatado: '14:00h - 18:00h',
         data_formatada: '12 de Junho de 2024',
         created_at: '2024-04-05T12:00:00Z',
@@ -409,6 +444,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'PUBLICADO',
         local: 'Campus Cedro - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Pesquisa',
+        tipo_evento: 'Palestra',
+        carga_horaria: 16,
+        limite_vagas: 90,
         horario_formatado: '08:30h - 17:30h',
         data_formatada: '15 de Junho de 2024',
         created_at: '2024-04-10T15:00:00Z',
@@ -417,9 +456,9 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         id_evento: 7,
         id_organizador: 2,
         organizador_nome: 'Lucas Nogueira',
-        titulo: 'E.A.G.L.E. 2026',
+        titulo: 'E.A.G.L.E. 2026 — Desafio & Liderança',
         descricao:
-          'Encontro Acadêmico de Grandes Lideranças Estudantis e Extensão Tecnológica. Programação integrando todos os campi do IFCE.',
+          'Encontro Acadêmico de Grandes Lideranças Estudantis e Extensão Tecnológica com gincanas de inovação e maratona de soluções integrando os campi do IFCE.',
         banner_url: null,
         data_inicio: '2026-09-30 08:00:00',
         data_fim: '2026-10-02 18:00:00',
@@ -428,6 +467,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'PUBLICADO',
         local: 'Auditório Principal - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Extensão',
+        tipo_evento: 'Gincana / Competição',
+        carga_horaria: 20,
+        limite_vagas: 60,
         horario_formatado: '08:00h - 18:00h',
         data_formatada: '30 de Setembro a 02 de Outubro de 2026',
         created_at: '2026-08-01T10:00:00Z',
@@ -447,6 +490,10 @@ export const inMemoryEvents: InMemoryEvent[] = isDemoModeEnabled()
         status: 'ENCERRADO',
         local: 'Campus Cedro - IFCE',
         modalidade: 'Presencial',
+        categoria: 'Ensino',
+        tipo_evento: 'Oficina / Workshop',
+        carga_horaria: 20,
+        limite_vagas: 100,
         horario_formatado: '08:00h - 18:00h',
         data_formatada: '12 de Maio de 2023',
         created_at: '2023-04-01T10:00:00Z',
@@ -555,6 +602,7 @@ export const inMemoryCertificates: InMemoryCertificate[] = isDemoModeEnabled()
   : [];
 
 export const inMemoryFavorites = new Map<number, number[]>([[1, [1, 3]]]);
+export const inMemoryFeedbacks: InMemoryEventFeedback[] = [];
 
 const globalWithPool = globalThis as typeof globalThis & {
   __iventusPgPool?: Pool | null;
@@ -841,6 +889,7 @@ export async function initPostgresSchema(): Promise<void> {
       foto_perfil TEXT,
       telefone VARCHAR(30),
       materias VARCHAR(200),
+      card_badges JSONB,
       aprovado_por INT REFERENCES usuario(id_usuario) ON DELETE SET NULL,
       decisao_em TIMESTAMP WITH TIME ZONE,
       motivo_decisao TEXT,
@@ -853,6 +902,7 @@ export async function initPostgresSchema(): Promise<void> {
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS foto_perfil TEXT;
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS telefone VARCHAR(30);
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS materias VARCHAR(200);
+    ALTER TABLE usuario ADD COLUMN IF NOT EXISTS card_badges JSONB;
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS aprovado_por INT;
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS decisao_em TIMESTAMP WITH TIME ZONE;
     ALTER TABLE usuario ADD COLUMN IF NOT EXISTS motivo_decisao TEXT;
@@ -925,11 +975,19 @@ export async function initPostgresSchema(): Promise<void> {
       local VARCHAR(150) NOT NULL,
       modalidade VARCHAR(20) NOT NULL DEFAULT 'Presencial',
       status VARCHAR(20) NOT NULL DEFAULT 'RASCUNHO',
+      categoria VARCHAR(40),
+      tipo_evento VARCHAR(80),
+      carga_horaria INT NOT NULL DEFAULT 20,
+      limite_vagas INT NOT NULL DEFAULT 100,
       horario_formatado VARCHAR(80),
       data_formatada VARCHAR(120),
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS categoria VARCHAR(40);
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS tipo_evento VARCHAR(80);
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS carga_horaria INT NOT NULL DEFAULT 20;
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS limite_vagas INT NOT NULL DEFAULT 100;
     ALTER TABLE evento ADD COLUMN IF NOT EXISTS horario_formatado VARCHAR(80);
     ALTER TABLE evento ADD COLUMN IF NOT EXISTS data_formatada VARCHAR(120);
     ALTER TABLE evento ALTER COLUMN banner_url TYPE TEXT;
@@ -1012,11 +1070,24 @@ export async function initPostgresSchema(): Promise<void> {
       PRIMARY KEY (id_usuario, id_evento)
     );
 
+    CREATE TABLE IF NOT EXISTS feedback_evento (
+      id_feedback SERIAL PRIMARY KEY,
+      id_usuario INT NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+      id_evento INT NOT NULL REFERENCES evento(id_evento) ON DELETE CASCADE,
+      nota INT NOT NULL CHECK (nota BETWEEN 1 AND 5),
+      comentario TEXT,
+      check_in_confirmado BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT uk_feedback_usuario_evento UNIQUE (id_usuario, id_evento)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_evento_organizador ON evento(id_organizador);
     CREATE INDEX IF NOT EXISTS idx_atividade_evento ON atividade(id_evento);
     CREATE INDEX IF NOT EXISTS idx_inscricao_atividade ON inscricao(id_atividade);
     CREATE INDEX IF NOT EXISTS idx_inscricao_usuario ON inscricao(id_usuario);
     CREATE INDEX IF NOT EXISTS idx_frequencia_inscricao ON frequencia(id_inscricao);
+    CREATE INDEX IF NOT EXISTS idx_feedback_usuario ON feedback_evento(id_usuario);
+    CREATE INDEX IF NOT EXISTS idx_feedback_evento ON feedback_evento(id_evento);
   `;
 
   try {
@@ -1090,8 +1161,8 @@ export async function initPostgresSchema(): Promise<void> {
               `INSERT INTO evento (
                 id_organizador, titulo, descricao, banner_url, data_inicio, data_fim,
                 inicio_inscricoes, fim_inscricoes, local, modalidade, status,
-                horario_formatado, data_formatada, created_at
-              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                categoria, tipo_evento, carga_horaria, limite_vagas, horario_formatado, data_formatada, created_at
+              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
               RETURNING id_evento`,
               [
                 realOrgId,
@@ -1105,6 +1176,10 @@ export async function initPostgresSchema(): Promise<void> {
                 ev.local,
                 ev.modalidade,
                 ev.status,
+                ev.categoria || 'Ensino',
+                ev.tipo_evento || 'Palestra',
+                ev.carga_horaria || 20,
+                ev.limite_vagas || 100,
                 ev.horario_formatado,
                 ev.data_formatada,
                 ev.created_at,

@@ -6,7 +6,7 @@ import {
   Frequencia,
   Certificado,
   SolicitacaoCertificadoModeracao,
-  LeaderboardEntry,
+  EventoFeedback,
 } from '../types';
 
 const DEMO_STORAGE_KEY = 'ifce_iventus_demo_v4';
@@ -21,7 +21,7 @@ interface StoreData {
   certificados: Certificado[];
   favoritos: number[];
   solicitacoesCertificado: SolicitacaoCertificadoModeracao[];
-  ranking: LeaderboardEntry[];
+  feedbacks: EventoFeedback[];
 }
 
 const EMPTY_USER: Usuario = {
@@ -62,7 +62,7 @@ export class AppStore {
       certificados: [],
       favoritos: [],
       solicitacoesCertificado: [],
-      ranking: [],
+      feedbacks: [],
     };
   }
 
@@ -132,7 +132,7 @@ export class AppStore {
       solicitacoesCertificado: Array.isArray(snapshot.solicitacoesCertificado)
         ? snapshot.solicitacoesCertificado
         : this.data.solicitacoesCertificado,
-      ranking: Array.isArray(snapshot.ranking) ? snapshot.ranking : this.data.ranking,
+      feedbacks: Array.isArray(snapshot.feedbacks) ? snapshot.feedbacks : this.data.feedbacks,
     };
     this.save();
   }
@@ -199,13 +199,19 @@ export class AppStore {
     return [...this.data.solicitacoesCertificado];
   }
 
-  public getRanking(): LeaderboardEntry[] {
-    return [...this.data.ranking];
+  public getFeedbacks(): EventoFeedback[] {
+    return [...this.data.feedbacks];
   }
 
-  public setRankingFromServer(ranking: LeaderboardEntry[]): void {
-    if (!Array.isArray(ranking)) return;
-    this.data.ranking = [...ranking];
+  public upsertFeedbackFromServer(feedback: EventoFeedback): void {
+    const idx = this.data.feedbacks.findIndex(
+      (f) => f.id_evento === feedback.id_evento && f.id_usuario === feedback.id_usuario
+    );
+    if (idx >= 0) {
+      this.data.feedbacks[idx] = feedback;
+    } else {
+      this.data.feedbacks.unshift(feedback);
+    }
     this.save();
   }
 

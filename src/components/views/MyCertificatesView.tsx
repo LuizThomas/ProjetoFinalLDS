@@ -117,8 +117,8 @@ export const MyCertificatesView: React.FC<MyCertificatesViewProps> = ({ certific
                       <h3 className="font-bold text-slate-900 dark:text-slate-50 text-sm leading-snug">
                         {cert.evento_titulo}
                       </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1 break-all">
-                        {cert.codigo_validacao}
+                      <p className="text-[11px] text-emerald-800 dark:text-emerald-300 font-mono mt-1.5 break-all inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60">
+                        <span className="font-semibold">Código público:</span> {cert.codigo_validacao}
                       </p>
                     </div>
                     <span className="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono tabular-nums bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
@@ -186,8 +186,9 @@ export const MyCertificatesView: React.FC<MyCertificatesViewProps> = ({ certific
                           <div className="font-semibold text-slate-900 dark:text-slate-50 text-sm">
                             {cert.evento_titulo}
                           </div>
-                          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono">
-                            Código: {cert.codigo_validacao}
+                          <div className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 dark:text-emerald-300 mt-1 font-mono px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60">
+                            <span className="font-semibold">Validação pública:</span>
+                            <span>{cert.codigo_validacao}</span>
                           </div>
                         </td>
 
@@ -234,11 +235,25 @@ export const MyCertificatesView: React.FC<MyCertificatesViewProps> = ({ certific
 
       {/* Certificate PDF Preview Modal */}
       {previewCert && previewUrl && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="w-full max-w-5xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-950/30 dark:shadow-black/75 overflow-hidden my-auto iv-modal-in">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClosePreview();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cert-preview-modal-title"
+            className="w-full max-w-5xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-950/30 dark:shadow-black/75 overflow-hidden my-auto iv-modal-in"
+          >
             <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200/80 dark:border-white/10">
               <div className="min-w-0">
-                <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
+                <h2
+                  id="cert-preview-modal-title"
+                  className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 truncate"
+                >
                   {previewCert.evento_titulo}
                 </h2>
                 <p className="text-xs font-mono text-slate-500 dark:text-slate-400">

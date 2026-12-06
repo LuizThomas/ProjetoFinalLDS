@@ -9,7 +9,7 @@ import {
   Frequencia,
   StatusConta,
   PerfilUsuario,
-  LeaderboardEntry,
+  EventoFeedback,
 } from './types';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar, ActiveTab } from './components/layout/Sidebar';
@@ -23,7 +23,7 @@ import { AttendanceView, EventAttendancePayload } from './components/views/Atten
 import { AdminUsersView } from './components/views/AdminUsersView';
 import { AdminCertificatesView } from './components/views/AdminCertificatesView';
 import { CertificateValidatorView } from './components/views/CertificateValidatorView';
-import { CreateEventModal } from './components/modals/CreateEventModal';
+import { CreateEventModal, CreateEventPrefill } from './components/modals/CreateEventModal';
 import { EditEventModal } from './components/modals/EditEventModal';
 import { EventDetailsModal } from './components/modals/EventDetailsModal';
 import { LoginView } from './components/auth/LoginView';
@@ -32,7 +32,12 @@ import { ForgotPasswordView } from './components/auth/ForgotPasswordView';
 import { ResetPasswordView } from './components/auth/ResetPasswordView';
 import { VerifyEmailView } from './components/auth/VerifyEmailView';
 import { Logo } from './components/common/Logo';
-import { LdsAssistant } from './components/assistant/LdsAssistant';
+import { AccessibilityWidget } from './components/common/AccessibilityWidget';
+import { InstitutionalFooter } from './components/layout/InstitutionalFooter';
+import { LegalDocumentsModal } from './components/legal/LegalDocumentsModal';
+import { ConsentBanner } from './components/legal/ConsentBanner';
+import { JarvisChat } from './components/assistant/JarvisChat';
+import { LegalDocumentTab, openCookiePreferencesBanner } from './utils/accessibility';
 import { useTheme } from './utils/theme';
 import { Check, AlertCircle, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -62,7 +67,14 @@ export default function App() {
   const [verifyToken, setVerifyToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const params = new URLSearchParams(window.location.search);
-    return params.get('verify_token');
+    return params.get('token') || params.get('verify_token');
+  });
+
+  const [isVerifyEmailRoute, setIsVerifyEmailRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const isPath = window.location.pathname.replace(/\/+$/, '') === '/verify-email';
+    return isPath || Boolean(params.get('token') || params.get('verify_token'));
   });
 
   const [resetToken, setResetToken] = useState<string | null>(() => {
@@ -93,8 +105,7 @@ export default function App() {
   const [solicitacoesCertificado, setSolicitacoesCertificado] = useState(
     store.getSolicitacoesCertificado()
   );
-  const [ranking, setRanking] = useState<LeaderboardEntry[]>(store.getRanking());
-  const [rankingUpdatedAt, setRankingUpdatedAt] = useState<string | null>(null);
+  const [feedbacks, setFeedbacks] = useState<EventoFeedback[]>(store.getFeedbacks());
 
   // UI State
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -105,8 +116,11 @@ export default function App() {
 
   // Modals
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createEventPrefill, setCreateEventPrefill] = useState<CreateEventPrefill | null>(null);
   const [editModalEvento, setEditModalEvento] = useState<Evento | null>(null);
   const [detailsModalEvento, setDetailsModalEvento] = useState<Evento | null>(null);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab>('privacidade');
 
   // Global Toast
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -116,11 +130,25 @@ export default function App() {
     setTimeout(() => setToast(null), 3800);
   }, []);
 
+  useEffect(() => {
+    const handleOpenLegal = (event: Event) => {
+      const custom = event as CustomEvent<LegalDocumentTab>;
+      setLegalModalTab(custom.detail || 'privacidade');
+      setLegalModalOpen(true);
+    };
+    window.addEventListener('iv:open-legal', handleOpenLegal);
+    return () => window.removeEventListener('iv:open-legal', handleOpenLegal);
+  }, []);
+
   // Clean query tokens from browser address bar once captured
   useEffect(() => {
     if ((verifyToken || resetToken) && typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       let changed = false;
+      if (url.searchParams.has('token')) {
+        url.searchParams.delete('token');
+        changed = true;
+      }
       if (url.searchParams.has('verify_token')) {
         url.searchParams.delete('verify_token');
         changed = true;
@@ -149,28 +177,11 @@ export default function App() {
           certificados: data.certificados,
           favoritos: data.favoritos,
           solicitacoesCertificado: data.solicitacoesCertificado,
-          ranking: Array.isArray(data.ranking) ? data.ranking : undefined,
+          feedbacks: Array.isArray(data.feedbacks) ? data.feedbacks : undefined,
         });
-        if (Array.isArray(data.ranking)) {
-          setRankingUpdatedAt(new Date().toISOString());
-        }
       }
     } catch {
       // ignore network interruptions
-    }
-  }, []);
-
-  const fetchLiveRanking = useCallback(async (tokenOverride?: string | null) => {
-    try {
-      const res = await apiFetch('/api/ranking', {}, tokenOverride);
-      if (!res.ok) return;
-      const data = await res.json().catch(() => null);
-      if (data?.success && Array.isArray(data.ranking)) {
-        store.setRankingFromServer(data.ranking);
-        setRankingUpdatedAt(data.updatedAt || new Date().toISOString());
-      }
-    } catch {
-      // ignore transient errors
     }
   }, []);
 
@@ -297,12 +308,12 @@ export default function App() {
       setCertificados(store.getCertificados());
       setFavoritos(store.getFavoritos());
       setSolicitacoesCertificado(store.getSolicitacoesCertificado());
-      setRanking(store.getRanking());
+      setFeedbacks(store.getFeedbacks());
     });
     return unsubscribe;
   }, []);
 
-  // Real-time synchronization: refresh ranking + certificates + XP every 10s, on focus/visibility, and on key tab visits
+  // Real-time synchronization: refresh workspace, certificates & XP every 10s, on focus/visibility, and on key tab visits
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -541,10 +552,6 @@ export default function App() {
         throw new Error(data.message || 'Erro ao registrar frequência.');
       }
       store.updateFrequenciaFromServer(data.frequencia);
-      if (Array.isArray(data.ranking)) {
-        store.setRankingFromServer(data.ranking);
-        setRankingUpdatedAt(new Date().toISOString());
-      }
       await fetchWorkspace();
       return data.frequencia;
     },
@@ -572,13 +579,37 @@ export default function App() {
       throw new Error(data.message || 'Erro ao emitir certificado.');
     }
     store.addCertificadoFromServer(data.certificado);
-    if (Array.isArray(data.ranking)) {
-      store.setRankingFromServer(data.ranking);
-      setRankingUpdatedAt(new Date().toISOString());
-    }
     await fetchWorkspace();
     return data.certificado as Certificado;
   };
+
+  const handleSubmitFeedback = useCallback(
+    async (
+      eventoId: number,
+      payload: { nota: number; comentario?: string; check_in_confirmado?: boolean }
+    ): Promise<void> => {
+      const res = await apiFetch(`/api/events/${eventoId}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.feedback) {
+        const msg = data.message || 'Não foi possível enviar sua avaliação.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      store.upsertFeedbackFromServer(data.feedback);
+      if (Number(data.xpBonusEarned) > 0) {
+        confetti({ particleCount: 55, spread: 65 });
+        showToast(`Avaliação registrada! +${data.xpBonusEarned} XP creditado no seu perfil.`);
+      } else {
+        showToast('Avaliação atualizada com sucesso!');
+      }
+      await fetchWorkspace();
+    },
+    [fetchWorkspace, showToast]
+  );
 
   const handleModerarCertificado = async (
     id_certificado: number,
@@ -596,10 +627,6 @@ export default function App() {
         return;
       }
       store.moderarCertificado(id_certificado, decisao);
-      if (Array.isArray(data.ranking)) {
-        store.setRankingFromServer(data.ranking);
-        setRankingUpdatedAt(new Date().toISOString());
-      }
       await fetchWorkspace();
     } catch {
       showToast('Erro de conexão ao moderar certificado.', 'error');
@@ -619,10 +646,6 @@ export default function App() {
     if (data.user) {
       store.setCurrentUser(data.user);
       setCurrentUser(data.user);
-    }
-    if (Array.isArray(data.ranking)) {
-      store.setRankingFromServer(data.ranking);
-      setRankingUpdatedAt(new Date().toISOString());
     }
     showToast('Perfil atualizado com sucesso!');
   };
@@ -677,7 +700,6 @@ export default function App() {
       store.moderarUsuario(id_usuario, decisao, motivo);
     }
     setAllUsers(store.getUsuarios());
-    void fetchLiveRanking();
   };
 
   const handleUpdateUserStatus = async (id_usuario: number, status: StatusConta) => {
@@ -696,7 +718,6 @@ export default function App() {
       store.setUsuariosFromServer([data.user]);
       setAllUsers(store.getUsuarios());
     }
-    void fetchLiveRanking();
   };
 
   const handleUpdateUserRole = async (id_usuario: number, perfil: PerfilUsuario) => {
@@ -715,7 +736,6 @@ export default function App() {
       store.setUsuariosFromServer([data.user]);
       setAllUsers(store.getUsuarios());
     }
-    void fetchLiveRanking();
   };
 
   const handleOpenAttendanceForEvent = useCallback((eventoId: number) => {
@@ -723,23 +743,65 @@ export default function App() {
     setActiveTab('inscritos_frequencia');
   }, []);
 
-  // 1. Email Verification View (?verify_token=...)
-  if (verifyToken) {
-    return (
-      <VerifyEmailView
-        token={verifyToken}
-        onGoToLogin={() => {
-          setVerifyToken(null);
-          setIsAuthenticated(false);
-          setAuthView('login');
-        }}
-        onAuthSuccess={(user, token) => {
-          setVerifyToken(null);
-          handleAuthSuccess(user, token);
-          confetti({ particleCount: 50, spread: 60 });
-          showToast('E-mail confirmado! Bem-vindo(a) ao IFCE Iventus.');
+  const skipToContentLink = (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-emerald-700 focus:text-white focus:text-xs focus:font-bold focus:shadow-xl"
+    >
+      Pular para o conteúdo principal
+    </a>
+  );
+
+  const globalLegalAndA11yLayer = (
+    <>
+      <AccessibilityWidget />
+      <ConsentBanner />
+      <LegalDocumentsModal
+        isOpen={legalModalOpen}
+        initialTab={legalModalTab}
+        onClose={() => setLegalModalOpen(false)}
+        onOpenCookieSettings={() => {
+          setLegalModalOpen(false);
+          openCookiePreferencesBanner();
         }}
       />
+    </>
+  );
+
+  // 1. Email Verification View (/verify-email?token=... or ?verify_token=...)
+  if (isVerifyEmailRoute) {
+    const clearVerifyUrl = () => {
+      setIsVerifyEmailRoute(false);
+      setVerifyToken(null);
+      if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/verify-email') {
+        window.history.replaceState({}, '', '/');
+      }
+    };
+
+    return (
+      <div className="min-h-screen flex flex-col">
+        {skipToContentLink}
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          <VerifyEmailView
+            token={verifyToken || ''}
+            onGoToLogin={() => {
+              clearVerifyUrl();
+              setIsAuthenticated(false);
+              setAuthView('login');
+            }}
+            onAuthSuccess={(user, token) => {
+              clearVerifyUrl();
+              handleAuthSuccess(user, token);
+              confetti({ particleCount: 50, spread: 60 });
+              showToast('E-mail confirmado! Bem-vindo(a) ao IFCE Iventus.');
+            }}
+          />
+        </main>
+        <div className="w-full px-3 sm:px-6 pb-6">
+          <InstitutionalFooter />
+        </div>
+        {globalLegalAndA11yLayer}
+      </div>
     );
   }
 
@@ -752,6 +814,7 @@ export default function App() {
           <Loader2 className="w-4 h-4 animate-spin text-emerald-700 dark:text-emerald-400" />
           <span>Validando sessão acadêmica...</span>
         </div>
+        {globalLegalAndA11yLayer}
       </div>
     );
   }
@@ -760,58 +823,94 @@ export default function App() {
   if (!isAuthenticated) {
     if (authView === 'register') {
       return (
-        <RegisterView
-          envWarning={envWarning}
-          onRegisterSuccess={(createdUser) => {
-            if (createdUser) {
-              store.addCreatedUser(createdUser);
-              setAllUsers(store.getUsuarios());
-              confetti({ particleCount: 50, spread: 60 });
-            }
-          }}
-          onAuthSuccess={(user, token) => {
-            handleAuthSuccess(user, token);
-            confetti({ particleCount: 50, spread: 60 });
-            showToast('E-mail confirmado! Bem-vindo(a) ao IFCE Iventus.');
-          }}
-          onGoToLogin={() => setAuthView('login')}
-        />
+        <div className="min-h-screen flex flex-col">
+          {skipToContentLink}
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <RegisterView
+              envWarning={envWarning}
+              onRegisterSuccess={(createdUser) => {
+                if (createdUser) {
+                  store.addCreatedUser(createdUser);
+                  setAllUsers(store.getUsuarios());
+                  confetti({ particleCount: 50, spread: 60 });
+                }
+              }}
+              onAuthSuccess={(user, token) => {
+                handleAuthSuccess(user, token);
+                confetti({ particleCount: 50, spread: 60 });
+                showToast('E-mail confirmado! Bem-vindo(a) ao IFCE Iventus.');
+              }}
+              onGoToLogin={() => setAuthView('login')}
+            />
+          </main>
+          <div className="w-full px-3 sm:px-6 pb-6">
+            <InstitutionalFooter />
+          </div>
+          {globalLegalAndA11yLayer}
+        </div>
       );
     }
     if (authView === 'forgot_password') {
       return (
-        <ForgotPasswordView
-          onGoToLogin={() => setAuthView('login')}
-          onGoToResetPassword={(hintEmail) => {
-            if (hintEmail) setResetEmailHint(hintEmail);
-            setAuthView('reset_password');
-          }}
-        />
+        <div className="min-h-screen flex flex-col">
+          {skipToContentLink}
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <ForgotPasswordView
+              onGoToLogin={() => setAuthView('login')}
+              onGoToResetPassword={(hintEmail) => {
+                if (hintEmail) setResetEmailHint(hintEmail);
+                setAuthView('reset_password');
+              }}
+            />
+          </main>
+          <div className="w-full px-3 sm:px-6 pb-6">
+            <InstitutionalFooter />
+          </div>
+          {globalLegalAndA11yLayer}
+        </div>
       );
     }
     if (authView === 'reset_password') {
       return (
-        <ResetPasswordView
-          initialEmail={resetEmailHint}
-          resetToken={resetToken}
-          onGoToLogin={() => {
-            setResetToken(null);
-            setAuthView('login');
-          }}
-        />
+        <div className="min-h-screen flex flex-col">
+          {skipToContentLink}
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <ResetPasswordView
+              initialEmail={resetEmailHint}
+              resetToken={resetToken}
+              onGoToLogin={() => {
+                setResetToken(null);
+                setAuthView('login');
+              }}
+            />
+          </main>
+          <div className="w-full px-3 sm:px-6 pb-6">
+            <InstitutionalFooter />
+          </div>
+          {globalLegalAndA11yLayer}
+        </div>
       );
     }
 
     return (
-      <LoginView
-        demoMode={demoMode}
-        needsAdminSetup={needsAdminSetup}
-        envWarning={envWarning}
-        onAdminSetupComplete={() => setNeedsAdminSetup(false)}
-        onAuthSuccess={handleAuthSuccess}
-        onGoToRegister={() => setAuthView('register')}
-        onGoToForgotPassword={() => setAuthView('forgot_password')}
-      />
+      <div className="min-h-screen flex flex-col">
+        {skipToContentLink}
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          <LoginView
+            demoMode={demoMode}
+            needsAdminSetup={needsAdminSetup}
+            envWarning={envWarning}
+            onAdminSetupComplete={() => setNeedsAdminSetup(false)}
+            onAuthSuccess={handleAuthSuccess}
+            onGoToRegister={() => setAuthView('register')}
+            onGoToForgotPassword={() => setAuthView('forgot_password')}
+          />
+        </main>
+        <div className="w-full px-3 sm:px-6 pb-6">
+          <InstitutionalFooter />
+        </div>
+        {globalLegalAndA11yLayer}
+      </div>
     );
   }
 
@@ -821,31 +920,38 @@ export default function App() {
     (currentUser.perfil === 'PARTICIPANTE' && currentUser.email_verificado === false)
   ) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-900/10 dark:shadow-black/50 p-8 text-center space-y-4 iv-fade-up">
-          <Logo size="md" showText={false} />
-          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-            {currentUser.perfil === 'PROFESSOR'
-              ? currentUser.status_conta === 'RECUSADO'
-                ? 'Solicitação de Professor Rejeitada'
-                : 'Aguardando Aprovação Administrativa'
-              : 'Verificação Simulada Pendente'}
-          </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            {currentUser.perfil === 'PROFESSOR'
-              ? currentUser.status_conta === 'RECUSADO'
-                ? 'Sua solicitação de acesso como professor foi rejeitada pela administração.'
-                : 'Sua solicitação de professor está pendente de aprovação por um administrador.'
-              : 'Conclua a verificação simulada de e-mail para acessar o sistema.'}
-          </p>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer"
-          >
-            Voltar ao Login
-          </button>
+      <div className="min-h-screen flex flex-col justify-between p-6">
+        {skipToContentLink}
+        <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center focus:outline-none">
+          <div className="max-w-md w-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-2xl shadow-slate-900/10 dark:shadow-black/50 p-8 text-center space-y-4 iv-fade-up">
+            <Logo size="md" showText={false} />
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+              {currentUser.perfil === 'PROFESSOR'
+                ? currentUser.status_conta === 'RECUSADO'
+                  ? 'Solicitação de Professor Rejeitada'
+                  : 'Aguardando Aprovação Administrativa'
+                : 'Confirmação de E-mail Pendente'}
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {currentUser.perfil === 'PROFESSOR'
+                ? currentUser.status_conta === 'RECUSADO'
+                  ? 'Sua solicitação de acesso como professor foi rejeitada pela administração.'
+                  : 'Sua solicitação de professor está pendente de aprovação por um administrador.'
+                : 'Confirme seu endereço de e-mail através do link ou código enviado para acessar o sistema.'}
+            </p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full py-2.5 bg-gradient-to-r from-[#16a34a] to-emerald-600 hover:from-[#15803d] hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-600/25 active:scale-[0.98] cursor-pointer"
+            >
+              Voltar ao Login
+            </button>
+          </div>
+        </main>
+        <div className="w-full px-3 sm:px-6 pb-6">
+          <InstitutionalFooter />
         </div>
+        {globalLegalAndA11yLayer}
       </div>
     );
   }
@@ -859,6 +965,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-slate-800 dark:text-slate-100 flex flex-col font-sans overflow-x-hidden transition-colors">
+      {skipToContentLink}
       {toast && (
         <div className="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 iv-fade-up">
           <div
@@ -889,11 +996,9 @@ export default function App() {
         demoMode={demoMode}
         onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         isMobileMenuOpen={isMobileMenuOpen}
-        onToggleCollapseDesktop={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        isCollapsedDesktop={isSidebarCollapsed}
       />
 
-      <div className="flex-1 flex overflow-x-hidden relative">
+      <div className="flex-1 flex overflow-x-clip relative">
         <Sidebar
           userRole={currentUser.perfil}
           activeTab={activeTab}
@@ -906,7 +1011,11 @@ export default function App() {
           onToggleCollapseDesktop={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         />
 
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 overflow-y-auto max-w-7xl mx-auto w-full min-w-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-6 overflow-y-auto max-w-7xl mx-auto w-full min-w-0 focus:outline-none"
+        >
           <div key={activeTab} className="animate-fade-in">
             {activeTab === 'dashboard' && (
               <DashboardView
@@ -915,9 +1024,9 @@ export default function App() {
                 inscricoes={inscricoes}
                 certificados={certificados}
                 allUsers={allUsers}
-                ranking={ranking}
-                rankingUpdatedAt={rankingUpdatedAt}
-                onRefreshRanking={fetchWorkspace}
+                feedbacks={feedbacks}
+                onSubmitFeedback={handleSubmitFeedback}
+                onUpdateCardBadges={(card_badges) => handleUpdateProfile({ card_badges })}
                 solicitacoesCertificado={solicitacoesCertificado}
                 onNavigateTab={setActiveTab}
                 onOpenDetails={(evento) => setDetailsModalEvento(evento)}
@@ -954,6 +1063,8 @@ export default function App() {
                 userRole={currentUser.perfil}
                 currentUserId={currentUser.id_usuario}
                 onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
+                feedbacks={feedbacks}
+                onSubmitFeedback={handleSubmitFeedback}
               />
             )}
 
@@ -1001,18 +1112,11 @@ export default function App() {
             )}
 
             {activeTab === 'configuracoes' && (
-              <div className="space-y-6 max-w-6xl">
+              <div className="space-y-6 max-w-4xl">
                 <ProfileView
                   currentUser={currentUser}
                   onUpdateProfile={handleUpdateProfile}
                   onChangePassword={handleChangePassword}
-                  certificados={certificados}
-                  inscricoes={inscricoes}
-                  eventos={eventos}
-                  allUsers={allUsers}
-                  ranking={ranking}
-                  rankingUpdatedAt={rankingUpdatedAt}
-                  onRefreshRanking={fetchWorkspace}
                 />
               </div>
             )}
@@ -1027,11 +1131,21 @@ export default function App() {
         </main>
       </div>
 
+      <div className="w-full px-3 sm:px-6 pb-20 lg:pb-6">
+        <InstitutionalFooter
+          onValidateCertificateClick={() => setActiveTab('validar_certificado')}
+        />
+      </div>
+
       <CreateEventModal
         isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => {
+          setCreateModalOpen(false);
+          setCreateEventPrefill(null);
+        }}
         onCreate={handleCreateEvento}
         organizadorId={currentUser.id_usuario}
+        prefillDraft={createEventPrefill}
       />
 
       <EditEventModal
@@ -1080,21 +1194,31 @@ export default function App() {
         onOpenCreateModal={() => setCreateModalOpen(true)}
       />
 
-      <LdsAssistant
+      <JarvisChat
         currentUser={currentUser}
         currentTab={activeTab}
         eventos={eventos}
         inscricoes={inscricoes}
         certificados={certificados}
         allUsers={allUsers}
-        ranking={ranking}
+        feedbacks={feedbacks}
         apiFetch={apiFetch}
         onNavigateTab={setActiveTab}
         onInscrever={handleInscrever}
         onOpenDetails={(evento) => setDetailsModalEvento(evento)}
-        onOpenCreateModal={() => setCreateModalOpen(true)}
+        onOpenCreateModal={() => {
+          setCreateEventPrefill(null);
+          setCreateModalOpen(true);
+        }}
+        onOpenCreateWithPrefill={(prefill) => {
+          setCreateEventPrefill(prefill);
+          setCreateModalOpen(true);
+        }}
+        onCreateEvento={handleCreateEvento}
         onOpenAttendanceForEvent={handleOpenAttendanceForEvent}
       />
+
+      {globalLegalAndA11yLayer}
     </div>
   );
 }

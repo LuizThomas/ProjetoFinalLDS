@@ -6,6 +6,25 @@ export type StatusEvento = 'RASCUNHO' | 'PUBLICADO' | 'ENCERRADO' | 'CANCELADO';
 
 export type StatusInscricao = 'CONFIRMADA' | 'CANCELADA';
 
+export type CategoriaEvento = 'Ensino' | 'Pesquisa' | 'Extensão' | 'Workshop';
+
+export type TipoEvento =
+  | 'Palestra'
+  | 'Oficina / Workshop'
+  | 'Gincana / Competição'
+  | 'Minicurso'
+  | 'Simpósio / Mesa Redonda'
+  | 'Feira / Exposição';
+
+export type BadgeFamilyId =
+  | 'cirurgico'
+  | 'destruidor'
+  | 'disciplinado'
+  | 'enciclopedico'
+  | 'implacavel'
+  | 'pesquisador'
+  | 'voz_ativa';
+
 export interface Usuario {
   id_usuario: number;
   nome: string;
@@ -19,6 +38,7 @@ export interface Usuario {
   foto_perfil?: string | null;
   telefone?: string | null;
   materias?: string | null;
+  card_badges?: string[] | null;
   aprovado_por?: number | null;
   decisao_em?: string | null;
   motivo_decisao?: string | null;
@@ -39,6 +59,10 @@ export interface Evento {
   status: StatusEvento;
   local: string;
   modalidade: 'Presencial' | 'Online';
+  categoria?: CategoriaEvento | null;
+  tipo_evento?: TipoEvento | string | null;
+  carga_horaria?: number;
+  limite_vagas?: number | null;
   horario_formatado?: string;
   data_formatada?: string;
   created_at: string;
@@ -115,14 +139,13 @@ export interface SolicitacaoCertificadoModeracao {
   participante_nome: string;
 }
 
-export interface LeaderboardEntry {
+export interface EventoFeedback {
+  id_feedback: number;
+  id_evento: number;
   id_usuario: number;
-  nome: string;
-  foto_perfil?: string | null;
-  perfil: PerfilUsuario;
-  xpTotal: number;
-  level: number;
-  divisionId: 'BRONZE' | 'PRATA' | 'OURO' | 'PLATINA' | 'DIAMANTE' | 'MESTRE_LDS';
-  certificadosLiberados: number;
-  eventosConcluidos: number;
+  nota: number;
+  comentario?: string | null;
+  check_in_confirmado: boolean;
+  created_at: string;
+  evento_titulo?: string;
 }

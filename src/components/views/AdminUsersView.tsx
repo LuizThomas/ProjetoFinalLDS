@@ -657,8 +657,8 @@ export const AdminUsersView: React.FC<AdminUsersViewProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Somente <strong>professores</strong> passam pela fila de aprovação administrativa.{' '}
-              <strong>Participantes</strong> são ativados diretamente após concluírem a verificação
-              simulada de e-mail, sem gerar solicitações pendentes aqui.
+              <strong>Participantes</strong> são ativados diretamente após confirmarem seu
+              cadastro por e-mail, sem gerar solicitações pendentes aqui.
             </p>
           </div>
 

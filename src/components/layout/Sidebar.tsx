@@ -197,8 +197,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl p-4 flex flex-col justify-between shadow-2xl shadow-slate-950/20 dark:shadow-black/50 transition-all duration-300 ease-out lg:static lg:z-auto lg:shadow-none lg:border-r lg:border-slate-200/80 dark:lg:border-white/10 lg:min-h-[calc(100vh-65px)] ${
-          isCollapsedDesktop ? 'lg:w-20' : 'lg:w-64'
+        className={`fixed inset-y-0 left-0 z-50 bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl p-4 flex flex-col justify-between lg:justify-start shadow-2xl shadow-slate-950/20 dark:shadow-black/50 transition-all duration-300 ease-out shrink-0 lg:sticky lg:top-[76px] lg:self-start lg:z-20 lg:ml-4 lg:my-6 lg:rounded-2xl lg:border lg:border-slate-200/80 dark:lg:border-white/10 iv-zenith-card lg:shadow-xl lg:shadow-slate-900/[0.04] dark:lg:shadow-black/30 lg:h-fit lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto ${
+          isCollapsedDesktop ? 'lg:w-20 lg:p-3' : 'lg:w-64'
         } ${
           isOpenMobile
             ? 'translate-x-0 w-72 max-w-[85vw]'

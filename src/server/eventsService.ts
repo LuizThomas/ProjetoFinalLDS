@@ -9,27 +9,28 @@ import {
   inMemoryAttendances,
   inMemoryCertificates,
   inMemoryFavorites,
+  inMemoryFeedbacks,
   inMemoryUsers,
 } from '../lib/db.js';
 import { sanitizeImageUrlOrDataUri } from './http.js';
 import {
   Atividade,
+  CategoriaEvento,
   Certificado,
   Evento,
+  EventoFeedback,
   Frequencia,
   Inscricao,
-  LeaderboardEntry,
   SolicitacaoCertificadoModeracao,
   StatusEvento,
   Usuario,
 } from '../types/index.js';
 import {
-  XP_PER_CERTIFICATE,
-  XP_PER_CONFIRMED_ATTENDANCE,
-  XP_PER_PROFESSOR_CONCLUDED_EVENT,
-  XP_PER_LEVEL,
-  getDivisionForXp,
+  XP_PER_FEEDBACK,
+  inferEventCategory,
+  normalizeCategoryValue,
 } from '../utils/gamification.js';
+import { inferEventType, normalizeEventTypeValue } from '../utils/eventThemes.js';
 
 type ModalidadeEvento = 'Presencial' | 'Online';
 
@@ -60,214 +61,7 @@ export interface WorkspaceSnapshot {
   certificados: Certificado[];
   favoritos: number[];
   solicitacoesCertificado: SolicitacaoCertificadoModeracao[];
-  ranking: LeaderboardEntry[];
-}
-
-export async function getGlobalRanking(): Promise<LeaderboardEntry[]> {
-  await ensurePostgresSchema();
-
-  if (isConfiguredWithRealDatabase) {
-    const rankingRes = await query<{
-      id_usuario: number;
-      nome: string;
-      foto_perfil: string | null;
-      perfil: Usuario['perfil'];
-      participant_certs_count: number;
-      display_certs_count: number;
-      att_count: number;
-      prof_concluded_events_count: number;
-    }>(
-      `SELECT
-         u.id_usuario,
-         u.nome,
-         u.foto_perfil,
-         u.perfil,
-         COALESCE((
-           SELECT COUNT(DISTINCT c.id_certificado)::int
-           FROM certificado c
-           LEFT JOIN frequencia f ON f.id_frequencia = c.id_frequencia
-           LEFT JOIN inscricao i ON i.id_inscricao = f.id_inscricao
-           WHERE COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
-             AND (
-               c.id_usuario = u.id_usuario
-               OR (c.id_usuario IS NULL AND i.id_usuario = u.id_usuario)
-               OR (
-                 c.id_usuario IS NULL
-                 AND i.id_usuario IS NULL
-                 AND (
-                   LOWER(TRIM(COALESCE(c.participante_nome, ''))) = LOWER(TRIM(u.nome))
-                   OR (
-                     u.matricula IS NOT NULL
-                     AND TRIM(u.matricula) <> ''
-                     AND LOWER(TRIM(COALESCE(c.participante_matricula, ''))) = LOWER(TRIM(u.matricula))
-                   )
-                 )
-               )
-             )
-         ), 0) AS participant_certs_count,
-         COALESCE((
-           SELECT COUNT(DISTINCT c.id_certificado)::int
-           FROM certificado c
-           LEFT JOIN frequencia f ON f.id_frequencia = c.id_frequencia
-           LEFT JOIN inscricao i ON i.id_inscricao = f.id_inscricao
-           WHERE COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
-             AND (
-               c.id_usuario = u.id_usuario
-               OR (c.id_usuario IS NULL AND i.id_usuario = u.id_usuario)
-               OR (
-                 c.id_usuario IS NULL
-                 AND i.id_usuario IS NULL
-                 AND (
-                   LOWER(TRIM(COALESCE(c.participante_nome, ''))) = LOWER(TRIM(u.nome))
-                   OR (
-                     u.matricula IS NOT NULL
-                     AND TRIM(u.matricula) <> ''
-                     AND LOWER(TRIM(COALESCE(c.participante_matricula, ''))) = LOWER(TRIM(u.matricula))
-                   )
-                 )
-               )
-               OR (
-                 u.perfil = 'PROFESSOR'
-                 AND EXISTS (
-                   SELECT 1
-                   FROM evento e
-                   WHERE e.id_organizador = u.id_usuario
-                     AND (
-                       c.id_evento = e.id_evento
-                       OR (c.id_evento IS NULL AND LOWER(TRIM(COALESCE(c.evento_titulo, ''))) = LOWER(TRIM(e.titulo)))
-                     )
-                 )
-               )
-             )
-         ), 0) AS display_certs_count,
-         COALESCE((
-           SELECT COUNT(*)::int
-           FROM inscricao i
-           JOIN frequencia f ON f.id_inscricao = i.id_inscricao
-           WHERE i.id_usuario = u.id_usuario
-             AND i.status = 'CONFIRMADA'
-             AND f.presente = TRUE
-         ), 0) AS att_count,
-         CASE WHEN u.perfil = 'PROFESSOR' THEN COALESCE((
-           SELECT COUNT(DISTINCT e.id_evento)::int
-           FROM evento e
-           JOIN certificado c
-             ON (
-               c.id_evento = e.id_evento
-               OR (c.id_evento IS NULL AND LOWER(TRIM(COALESCE(c.evento_titulo, ''))) = LOWER(TRIM(e.titulo)))
-             )
-           WHERE e.id_organizador = u.id_usuario
-             AND COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
-         ), 0) ELSE 0 END AS prof_concluded_events_count
-       FROM usuario u
-       WHERE COALESCE(u.status_conta, 'ATIVO') = 'ATIVO'`
-    );
-
-    return rankingRes.rows
-      .map((r) => {
-        const participantCerts = Number(r.participant_certs_count || 0);
-        const displayCerts = Number(r.display_certs_count || 0);
-        const att = Number(r.att_count || 0);
-        const profConcludedEvents = Number(r.prof_concluded_events_count || 0);
-        const xpTotal =
-          participantCerts * XP_PER_CERTIFICATE +
-          att * XP_PER_CONFIRMED_ATTENDANCE +
-          profConcludedEvents * XP_PER_PROFESSOR_CONCLUDED_EVENT;
-        return {
-          id_usuario: Number(r.id_usuario),
-          nome: r.nome,
-          foto_perfil: r.foto_perfil || null,
-          perfil: r.perfil,
-          xpTotal,
-          level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
-          divisionId: getDivisionForXp(xpTotal).id,
-          certificadosLiberados: displayCerts,
-          eventosConcluidos: Math.max(participantCerts, att) + profConcludedEvents,
-        };
-      })
-      .sort((a, b) => {
-        if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
-        if (b.certificadosLiberados !== a.certificadosLiberados) {
-          return b.certificadosLiberados - a.certificadosLiberados;
-        }
-        return a.id_usuario - b.id_usuario;
-      });
-  }
-
-  const approvedCerts = inMemoryCertificates.filter(
-    (c) => (c.status_aprovacao || 'APROVADO') === 'APROVADO'
-  );
-
-  return inMemoryUsers
-    .filter((u) => (u.status_conta || 'ATIVO') === 'ATIVO')
-    .map((u) => {
-      const uCerts = approvedCerts.filter((c) => {
-        if (c.id_usuario && c.id_usuario === u.id_usuario) return true;
-        if (
-          !c.id_usuario &&
-          u.matricula &&
-          c.participante_matricula?.trim().toLowerCase() === u.matricula.trim().toLowerCase()
-        ) {
-          return true;
-        }
-        if (!c.id_usuario && c.participante_nome?.trim().toLowerCase() === u.nome.trim().toLowerCase()) {
-          return true;
-        }
-        return false;
-      });
-      const uAtt = inMemoryInscriptions.filter((i) => {
-        if (i.id_usuario !== u.id_usuario || i.status !== 'CONFIRMADA') return false;
-        const freq = inMemoryAttendances.find((f) => f.id_inscricao === i.id_inscricao);
-        return Boolean(freq?.presente);
-      });
-
-      const ownedEvents =
-        u.perfil === 'PROFESSOR'
-          ? inMemoryEvents.filter((e) => e.id_organizador === u.id_usuario)
-          : [];
-      const matchesOwnedEvent = (c: (typeof approvedCerts)[number], ev: (typeof inMemoryEvents)[number]) =>
-        (c.id_evento && c.id_evento === ev.id_evento) ||
-        (!c.id_evento && c.evento_titulo?.trim().toLowerCase() === ev.titulo.trim().toLowerCase());
-
-      const profConcludedEvents = ownedEvents.filter((ev) =>
-        approvedCerts.some((c) => matchesOwnedEvent(c, ev))
-      );
-      const profEmittedCerts =
-        u.perfil === 'PROFESSOR'
-          ? approvedCerts.filter(
-              (c) =>
-                ownedEvents.some((ev) => matchesOwnedEvent(c, ev)) ||
-                (!c.id_evento && c.organizador_nome?.trim().toLowerCase() === u.nome.trim().toLowerCase())
-            )
-          : [];
-
-      const displayCertIds = new Set<number>();
-      uCerts.forEach((c) => displayCertIds.add(c.id_certificado));
-      profEmittedCerts.forEach((c) => displayCertIds.add(c.id_certificado));
-
-      const xpTotal =
-        uCerts.length * XP_PER_CERTIFICATE +
-        uAtt.length * XP_PER_CONFIRMED_ATTENDANCE +
-        profConcludedEvents.length * XP_PER_PROFESSOR_CONCLUDED_EVENT;
-      return {
-        id_usuario: u.id_usuario,
-        nome: u.nome,
-        foto_perfil: u.foto_perfil || null,
-        perfil: u.perfil,
-        xpTotal,
-        level: Math.floor(xpTotal / XP_PER_LEVEL) + 1,
-        divisionId: getDivisionForXp(xpTotal).id,
-        certificadosLiberados: displayCertIds.size,
-        eventosConcluidos: Math.max(uCerts.length, uAtt.length) + profConcludedEvents.length,
-      };
-    })
-    .sort((a, b) => {
-      if (b.xpTotal !== a.xpTotal) return b.xpTotal - a.xpTotal;
-      if (b.certificadosLiberados !== a.certificadosLiberados) {
-        return b.certificadosLiberados - a.certificadosLiberados;
-      }
-      return a.id_usuario - b.id_usuario;
-    });
+  feedbacks: EventoFeedback[];
 }
 
 export async function getWorkspaceDataForUser(
@@ -291,6 +85,14 @@ export async function getWorkspaceDataForUser(
          e.status,
          e.local,
          e.modalidade,
+         e.categoria,
+         e.tipo_evento,
+         e.carga_horaria,
+         COALESCE(
+           e.limite_vagas,
+           (SELECT MAX(a.limite_vagas) FROM atividade a WHERE a.id_evento = e.id_evento),
+           100
+         ) AS limite_vagas,
          e.horario_formatado,
          e.data_formatada,
          e.created_at::text AS created_at,
@@ -390,7 +192,22 @@ export async function getWorkspaceDataForUser(
       [user.id_usuario]
     );
 
-    const ranking = await getGlobalRanking();
+    const fbRes = await query(
+      `SELECT
+         fb.id_feedback,
+         fb.id_evento,
+         fb.id_usuario,
+         fb.nota,
+         fb.comentario,
+         fb.check_in_confirmado,
+         fb.created_at::text AS created_at,
+         e.titulo AS evento_titulo
+       FROM feedback_evento fb
+       LEFT JOIN evento e ON e.id_evento = fb.id_evento
+       WHERE fb.id_usuario = $1
+       ORDER BY fb.created_at DESC`,
+      [user.id_usuario]
+    );
 
     const allCerts: Certificado[] = certRes.rows.map(toCertificado);
 
@@ -408,6 +225,15 @@ export async function getWorkspaceDataForUser(
         ...r,
         id_evento: Number(r.id_evento),
         id_organizador: Number(r.id_organizador),
+        categoria: inferEventCategory({ categoria: r.categoria, titulo: r.titulo, descricao: r.descricao }),
+        tipo_evento: inferEventType({
+          tipo_evento: r.tipo_evento,
+          categoria: r.categoria,
+          titulo: r.titulo,
+          descricao: r.descricao,
+        }),
+        carga_horaria: Number(r.carga_horaria || 20),
+        limite_vagas: Number(r.limite_vagas || 100),
         inscritos_count: Number(r.inscritos_count || 0),
       })),
       atividades: activitiesRes.rows.map((r) => ({
@@ -435,7 +261,16 @@ export async function getWorkspaceDataForUser(
       certificados: allCerts.filter((c) => c.status_aprovacao === 'APROVADO'),
       favoritos: favRes.rows.map((r) => Number(r.id_evento)),
       solicitacoesCertificado,
-      ranking,
+      feedbacks: fbRes.rows.map((r) => ({
+        id_feedback: Number(r.id_feedback),
+        id_evento: Number(r.id_evento),
+        id_usuario: Number(r.id_usuario),
+        nota: Number(r.nota),
+        comentario: r.comentario || null,
+        check_in_confirmado: Boolean(r.check_in_confirmado),
+        created_at: r.created_at,
+        evento_titulo: r.evento_titulo || undefined,
+      })),
     };
   }
 
@@ -496,17 +331,31 @@ export async function getWorkspaceDataForUser(
     participante_nome: c.participante_nome,
   }));
 
-  const demoRanking = await getGlobalRanking();
+  const demoFeedbacks: EventoFeedback[] = inMemoryFeedbacks
+    .filter((fb) => fb.id_usuario === user.id_usuario)
+    .map((fb) => ({
+      ...fb,
+      evento_titulo: inMemoryEvents.find((ev) => ev.id_evento === fb.id_evento)?.titulo,
+    }));
 
   return {
-    eventos,
+    eventos: eventos.map((e) => ({
+      ...e,
+      categoria: inferEventCategory(e),
+      tipo_evento: inferEventType(e),
+      carga_horaria: e.carga_horaria || 20,
+      limite_vagas:
+        e.limite_vagas ||
+        inMemoryActivities.find((a) => a.id_evento === e.id_evento)?.limite_vagas ||
+        100,
+    })),
     atividades,
     inscricoes,
     frequencias: inMemoryAttendances.map((f) => ({ ...f })),
     certificados,
     favoritos: inMemoryFavorites.get(user.id_usuario) || [],
     solicitacoesCertificado,
-    ranking: demoRanking,
+    feedbacks: demoFeedbacks,
   };
 }
 
@@ -523,6 +372,10 @@ export async function createEvent(
     status?: StatusEvento;
     local: string;
     modalidade?: ModalidadeEvento;
+    categoria?: CategoriaEvento | string | null;
+    tipo_evento?: string | null;
+    carga_horaria?: number;
+    limite_vagas?: number | null;
     data_formatada?: string;
     horario_formatado?: string;
   }
@@ -546,6 +399,22 @@ export async function createEvent(
   const modalidade: ModalidadeEvento = input.modalidade === 'Online' ? 'Online' : 'Presencial';
   const descricao =
     input.descricao?.trim() || 'Descrição oficial do evento acadêmico no IFCE.';
+  const categoria: CategoriaEvento =
+    normalizeCategoryValue(input.categoria) ||
+    inferEventCategory({ titulo, descricao });
+  const tipoEvento =
+    normalizeEventTypeValue(input.tipo_evento) ||
+    inferEventType({ titulo, descricao, categoria });
+  const rawHours = Number(input.carga_horaria);
+  const cargaHoraria =
+    Number.isFinite(rawHours) && rawHours >= 1
+      ? Math.min(200, Math.round(rawHours))
+      : 20;
+  const rawVagas = Number(input.limite_vagas);
+  const limiteVagas =
+    Number.isFinite(rawVagas) && rawVagas >= 5
+      ? Math.min(5000, Math.round(rawVagas))
+      : 100;
   const dataInicio = input.data_inicio || new Date(Date.now() + 7 * 86400000).toISOString();
   const dataFim = input.data_fim || new Date(Date.now() + 8 * 86400000).toISOString();
   const inicioInsc = input.inicio_inscricoes || new Date().toISOString();
@@ -558,8 +427,8 @@ export async function createEvent(
       `INSERT INTO evento (
         id_organizador, titulo, descricao, banner_url,
         data_inicio, data_fim, inicio_inscricoes, fim_inscricoes,
-        local, modalidade, status, horario_formatado, data_formatada
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        local, modalidade, status, categoria, tipo_evento, carga_horaria, limite_vagas, horario_formatado, data_formatada
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING *`,
       [
         user.id_usuario,
@@ -573,6 +442,10 @@ export async function createEvent(
         local,
         modalidade,
         status,
+        categoria,
+        tipoEvento,
+        cargaHoraria,
+        limiteVagas,
         horarioFormatado,
         dataFormatada,
       ]
@@ -582,15 +455,18 @@ export async function createEvent(
     const actRes = await query(
       `INSERT INTO atividade (
         id_evento, titulo, descricao, tipo, data_hora_inicio, data_hora_fim, local, limite_vagas, carga_horaria
-      ) VALUES ($1, $2, $3, 'Palestra', $4, $5, $6, 100, 20)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *`,
       [
         createdEv.id_evento,
         `Sessão Principal - ${titulo}`,
         descricao,
+        tipoEvento,
         dataInicio,
         dataFim,
         local,
+        limiteVagas,
+        cargaHoraria,
       ]
     );
     const createdAct = actRes.rows[0];
@@ -601,12 +477,18 @@ export async function createEvent(
         id_evento: Number(createdEv.id_evento),
         id_organizador: Number(createdEv.id_organizador),
         organizador_nome: user.nome,
+        categoria,
+        tipo_evento: tipoEvento,
+        carga_horaria: Number(createdEv.carga_horaria || cargaHoraria),
+        limite_vagas: Number(createdEv.limite_vagas || limiteVagas),
         inscritos_count: 0,
       },
       atividade: {
         ...createdAct,
         id_atividade: Number(createdAct.id_atividade),
         id_evento: Number(createdAct.id_evento),
+        carga_horaria: Number(createdAct.carga_horaria || cargaHoraria),
+        limite_vagas: Number(createdAct.limite_vagas || limiteVagas),
         vagas_ocupadas: 0,
       },
     };
@@ -633,6 +515,10 @@ export async function createEvent(
     local,
     modalidade,
     status,
+    categoria,
+    tipo_evento: tipoEvento,
+    carga_horaria: cargaHoraria,
+    limite_vagas: limiteVagas,
     horario_formatado: horarioFormatado,
     data_formatada: dataFormatada,
     created_at: new Date().toISOString(),
@@ -644,12 +530,12 @@ export async function createEvent(
     id_evento: nextEvId,
     titulo: `Sessão Principal - ${titulo}`,
     descricao,
-    tipo: 'Palestra',
+    tipo: tipoEvento,
     data_hora_inicio: dataInicio,
     data_hora_fim: dataFim,
     local,
-    limite_vagas: 100,
-    carga_horaria: 20,
+    limite_vagas: limiteVagas,
+    carga_horaria: cargaHoraria,
     created_at: new Date().toISOString(),
   };
   inMemoryActivities.push(newActivity);
@@ -672,12 +558,26 @@ export async function updateEvent(
     status: StatusEvento;
     banner_url: string | null;
     modalidade: ModalidadeEvento;
+    categoria: CategoriaEvento;
+    tipo_evento: string | null;
+    carga_horaria: number;
+    limite_vagas: number | null;
   }>
 ): Promise<Evento> {
   await ensurePostgresSchema();
 
   const sanitizedBanner =
     updates.banner_url !== undefined ? sanitizeImageUrlOrDataUri(updates.banner_url) : undefined;
+  const normalizedCategory = updates.categoria ? normalizeCategoryValue(updates.categoria) : null;
+  const normalizedEventType = updates.tipo_evento ? normalizeEventTypeValue(updates.tipo_evento) : null;
+  const normalizedHours =
+    updates.carga_horaria && Number.isFinite(Number(updates.carga_horaria))
+      ? Math.max(1, Math.min(200, Math.round(Number(updates.carga_horaria))))
+      : null;
+  const normalizedVagas =
+    updates.limite_vagas && Number.isFinite(Number(updates.limite_vagas))
+      ? Math.max(5, Math.min(5000, Math.round(Number(updates.limite_vagas))))
+      : null;
 
   if (isConfiguredWithRealDatabase) {
     const existingRes = await query('SELECT * FROM evento WHERE id_evento = $1', [eventoId]);
@@ -708,8 +608,12 @@ export async function updateEvent(
            horario_formatado = COALESCE($5, horario_formatado),
            status = $6,
            banner_url = CASE WHEN $7::boolean THEN $8 ELSE banner_url END,
-           modalidade = COALESCE($9, modalidade)
-       WHERE id_evento = $10
+           modalidade = COALESCE($9, modalidade),
+           categoria = COALESCE($10, categoria),
+           tipo_evento = COALESCE($11, tipo_evento),
+           carga_horaria = COALESCE($12, carga_horaria),
+           limite_vagas = COALESCE($13, limite_vagas)
+       WHERE id_evento = $14
        RETURNING *`,
       [
         updates.titulo?.trim() || null,
@@ -721,14 +625,37 @@ export async function updateEvent(
         sanitizedBanner !== undefined,
         sanitizedBanner ?? null,
         updates.modalidade || null,
+        normalizedCategory,
+        normalizedEventType,
+        normalizedHours,
+        normalizedVagas,
         eventoId,
       ]
     );
+    if (normalizedVagas) {
+      await query(`UPDATE atividade SET limite_vagas = $1 WHERE id_evento = $2`, [
+        normalizedVagas,
+        eventoId,
+      ]);
+    }
     const updated = updatedRes.rows[0];
     return {
       ...updated,
       id_evento: Number(updated.id_evento),
       id_organizador: Number(updated.id_organizador),
+      categoria: inferEventCategory({
+        categoria: updated.categoria,
+        titulo: updated.titulo,
+        descricao: updated.descricao,
+      }),
+      tipo_evento: inferEventType({
+        tipo_evento: updated.tipo_evento,
+        categoria: updated.categoria,
+        titulo: updated.titulo,
+        descricao: updated.descricao,
+      }),
+      carga_horaria: Number(updated.carga_horaria || 20),
+      limite_vagas: Number(updated.limite_vagas || 100),
     };
   }
 
@@ -751,9 +678,23 @@ export async function updateEvent(
   if (updates.data_formatada !== undefined) ev.data_formatada = updates.data_formatada.trim();
   if (updates.horario_formatado !== undefined) ev.horario_formatado = updates.horario_formatado.trim();
   if (updates.status !== undefined) ev.status = updates.status;
+  if (normalizedCategory) ev.categoria = normalizedCategory;
+  if (normalizedEventType) ev.tipo_evento = normalizedEventType;
+  if (normalizedHours) ev.carga_horaria = normalizedHours;
+  if (normalizedVagas) {
+    ev.limite_vagas = normalizedVagas;
+    inMemoryActivities
+      .filter((a) => a.id_evento === eventoId)
+      .forEach((a) => {
+        a.limite_vagas = normalizedVagas;
+      });
+  }
   if (sanitizedBanner !== undefined) ev.banner_url = sanitizedBanner;
 
-  return { ...ev };
+  return {
+    ...ev,
+    tipo_evento: inferEventType(ev),
+  };
 }
 
 export async function inscribeInEvent(
@@ -1146,7 +1087,7 @@ export async function setOrToggleAttendance(
   staffUser: Omit<Usuario, 'senha_hash'>,
   inscricaoId: number,
   explicitPresente?: boolean
-): Promise<{ frequencia: Frequencia; eventoId: number; ranking: LeaderboardEntry[] }> {
+): Promise<{ frequencia: Frequencia; eventoId: number }> {
   await ensurePostgresSchema();
 
   if (isConfiguredWithRealDatabase) {
@@ -1204,7 +1145,6 @@ export async function setOrToggleAttendance(
     );
 
     const saved = upserted.rows[0];
-    const ranking = await getGlobalRanking();
     return {
       frequencia: {
         id_frequencia: Number(saved.id_frequencia),
@@ -1213,7 +1153,6 @@ export async function setOrToggleAttendance(
         data_registro: saved.data_registro,
       },
       eventoId: Number(row.id_evento),
-      ranking,
     };
   }
 
@@ -1251,8 +1190,7 @@ export async function setOrToggleAttendance(
   if (freq) {
     freq.presente = nextVal;
     freq.data_registro = new Date().toISOString();
-    const ranking = await getGlobalRanking();
-    return { frequencia: { ...freq }, eventoId: ev.id_evento, ranking };
+    return { frequencia: { ...freq }, eventoId: ev.id_evento };
   }
   const created = {
     id_frequencia: inMemoryAttendances.length + 1,
@@ -1261,8 +1199,7 @@ export async function setOrToggleAttendance(
     data_registro: new Date().toISOString(),
   };
   inMemoryAttendances.push(created);
-  const ranking = await getGlobalRanking();
-  return { frequencia: created, eventoId: ev.id_evento, ranking };
+  return { frequencia: created, eventoId: ev.id_evento };
 }
 
 export async function issueCertificate(
@@ -1274,7 +1211,7 @@ export async function issueCertificate(
     carga_horaria?: number;
     id_inscricao?: number;
   }
-): Promise<{ certificado: Certificado; ranking: LeaderboardEntry[] }> {
+): Promise<{ certificado: Certificado }> {
   await ensurePostgresSchema();
 
   const nome = input.participante_nome?.trim();
@@ -1381,8 +1318,7 @@ export async function issueCertificate(
          RETURNING *`,
         [idFrequencia, idUsuario, idEvento, matricula, dataEventoFormatada, currentRow.id_certificado]
       );
-      const ranking = await getGlobalRanking();
-      return { certificado: toCertificado(updated.rows[0]), ranking };
+      return { certificado: toCertificado(updated.rows[0]) };
     }
 
     const prefix = eventoTitulo.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || 'EVNT';
@@ -1413,8 +1349,7 @@ export async function issueCertificate(
       ]
     );
 
-    const ranking = await getGlobalRanking();
-    return { certificado: toCertificado(ins.rows[0]), ranking };
+    return { certificado: toCertificado(ins.rows[0]) };
   }
 
   let evForInMem: (typeof inMemoryEvents)[number] | undefined;
@@ -1465,10 +1400,8 @@ export async function issueCertificate(
     if (!existing.id_evento && evForInMem?.id_evento) {
       existing.id_evento = evForInMem.id_evento;
     }
-    const ranking = await getGlobalRanking();
     return {
       certificado: toCertificado(existing),
-      ranking,
     };
   }
 
@@ -1497,17 +1430,15 @@ export async function issueCertificate(
     data_evento: evForInMem?.data_formatada || new Date().toLocaleDateString('pt-BR'),
   };
   inMemoryCertificates.unshift(created);
-  const ranking = await getGlobalRanking();
   return {
     certificado: toCertificado(created),
-    ranking,
   };
 }
 
 export async function moderateCertificate(
   certId: number,
   decision: 'APROVAR' | 'RECUSAR'
-): Promise<{ success: boolean; status_aprovacao: 'APROVADO' | 'RECUSADO'; ranking: LeaderboardEntry[] }> {
+): Promise<{ success: boolean; status_aprovacao: 'APROVADO' | 'RECUSADO' }> {
   await ensurePostgresSchema();
 
   const nextStatus = decision === 'APROVAR' ? 'APROVADO' : 'RECUSADO';
@@ -1522,8 +1453,7 @@ export async function moderateCertificate(
       (err as any).statusCode = 404;
       throw err;
     }
-    const ranking = await getGlobalRanking();
-    return { success: true, status_aprovacao: nextStatus, ranking };
+    return { success: true, status_aprovacao: nextStatus };
   }
 
   const cert = inMemoryCertificates.find((c) => c.id_certificado === certId);
@@ -1533,8 +1463,7 @@ export async function moderateCertificate(
     throw err;
   }
   cert.status_aprovacao = nextStatus;
-  const ranking = await getGlobalRanking();
-  return { success: true, status_aprovacao: nextStatus, ranking };
+  return { success: true, status_aprovacao: nextStatus };
 }
 
 export async function validateCertificateCode(code: string): Promise<Certificado | null> {
@@ -1570,4 +1499,178 @@ export async function validateCertificateCode(code: string): Promise<Certificado
     (c) => c.codigo_validacao.toUpperCase() === clean && c.status_aprovacao === 'APROVADO'
   );
   return found ? toCertificado(found) : null;
+}
+
+export async function submitEventFeedback(
+  user: Omit<Usuario, 'senha_hash'>,
+  eventoId: number,
+  input: {
+    nota: number;
+    comentario?: string | null;
+    check_in_confirmado?: boolean;
+  }
+): Promise<{ feedback: EventoFeedback; xpBonusEarned: number }> {
+  await ensurePostgresSchema();
+
+  const nota = Math.round(Number(input.nota));
+  if (!Number.isFinite(nota) || nota < 1 || nota > 5) {
+    const err = new Error('Informe uma nota de avaliação válida entre 1 e 5 estrelas.');
+    (err as any).statusCode = 400;
+    throw err;
+  }
+
+  const comentario = input.comentario ? input.comentario.trim().slice(0, 600) : null;
+  const checkInConfirmado = input.check_in_confirmado !== false;
+
+  if (isConfiguredWithRealDatabase) {
+    const evRes = await query<{ id_evento: number; titulo: string; status: string }>(
+      `SELECT id_evento, titulo, status FROM evento WHERE id_evento = $1 LIMIT 1`,
+      [eventoId]
+    );
+    if (evRes.rows.length === 0) {
+      const err = new Error('Evento não encontrado para avaliação.');
+      (err as any).statusCode = 404;
+      throw err;
+    }
+    const ev = evRes.rows[0];
+
+    const eligRes = await query<{ eligible: boolean }>(
+      `SELECT (
+         EXISTS (
+           SELECT 1
+           FROM inscricao i
+           JOIN atividade a ON a.id_atividade = i.id_atividade
+           JOIN frequencia f ON f.id_inscricao = i.id_inscricao
+           WHERE i.id_usuario = $1
+             AND a.id_evento = $2
+             AND i.status = 'CONFIRMADA'
+             AND f.presente = TRUE
+         )
+         OR EXISTS (
+           SELECT 1
+           FROM certificado c
+           WHERE COALESCE(c.status_aprovacao, 'APROVADO') = 'APROVADO'
+             AND (
+               c.id_evento = $2
+               OR LOWER(TRIM(COALESCE(c.evento_titulo, ''))) = LOWER(TRIM($3))
+             )
+             AND (
+               c.id_usuario = $1
+               OR LOWER(TRIM(COALESCE(c.participante_nome, ''))) = LOWER(TRIM($4))
+             )
+         )
+       ) AS eligible`,
+      [user.id_usuario, eventoId, ev.titulo, user.nome]
+    );
+
+    if (!eligRes.rows[0]?.eligible) {
+      const err = new Error(
+        'Apenas participantes com presença validada pelo organizador ou certificado aprovado podem avaliar este evento.'
+      );
+      (err as any).statusCode = 403;
+      throw err;
+    }
+
+    const existingFb = await query<{ id_feedback: number }>(
+      `SELECT id_feedback FROM feedback_evento WHERE id_usuario = $1 AND id_evento = $2 LIMIT 1`,
+      [user.id_usuario, eventoId]
+    );
+    const isFirstEvaluation = existingFb.rows.length === 0;
+
+    const upserted = await query(
+      `INSERT INTO feedback_evento (id_usuario, id_evento, nota, comentario, check_in_confirmado)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (id_usuario, id_evento)
+       DO UPDATE SET nota = EXCLUDED.nota,
+                     comentario = COALESCE(EXCLUDED.comentario, feedback_evento.comentario),
+                     check_in_confirmado = EXCLUDED.check_in_confirmado
+       RETURNING id_feedback, id_evento, id_usuario, nota, comentario, check_in_confirmado, created_at::text AS created_at`,
+      [user.id_usuario, eventoId, nota, comentario, checkInConfirmado]
+    );
+
+    const row = upserted.rows[0];
+
+    return {
+      feedback: {
+        id_feedback: Number(row.id_feedback),
+        id_evento: Number(row.id_evento),
+        id_usuario: Number(row.id_usuario),
+        nota: Number(row.nota),
+        comentario: row.comentario || null,
+        check_in_confirmado: Boolean(row.check_in_confirmado),
+        created_at: row.created_at,
+        evento_titulo: ev.titulo,
+      },
+      xpBonusEarned: isFirstEvaluation ? XP_PER_FEEDBACK : 0,
+    };
+  }
+
+  const ev = inMemoryEvents.find((e) => e.id_evento === eventoId);
+  if (!ev) {
+    const err = new Error('Evento não encontrado para avaliação.');
+    (err as any).statusCode = 404;
+    throw err;
+  }
+
+  const hasPresentInscription = inMemoryInscriptions.some((i) => {
+    if (i.id_usuario !== user.id_usuario || i.id_evento !== eventoId || i.status !== 'CONFIRMADA') {
+      return false;
+    }
+    const freq = inMemoryAttendances.find((f) => f.id_inscricao === i.id_inscricao);
+    return Boolean(freq?.presente);
+  });
+
+  const hasCertificate = inMemoryCertificates.some(
+    (c) =>
+      (c.status_aprovacao || 'APROVADO') === 'APROVADO' &&
+      (c.id_evento === eventoId ||
+        c.evento_titulo.trim().toLowerCase() === ev.titulo.trim().toLowerCase()) &&
+      (c.id_usuario === user.id_usuario ||
+        c.participante_nome.trim().toLowerCase() === user.nome.trim().toLowerCase())
+  );
+
+  if (!hasPresentInscription && !hasCertificate) {
+    const err = new Error(
+      'Apenas participantes com presença validada pelo organizador ou certificado aprovado podem avaliar este evento.'
+    );
+    (err as any).statusCode = 403;
+    throw err;
+  }
+
+  const existingIdx = inMemoryFeedbacks.findIndex(
+    (f) => f.id_usuario === user.id_usuario && f.id_evento === eventoId
+  );
+  const isFirstEvaluation = existingIdx === -1;
+
+  let savedFeedback: EventoFeedback;
+  if (existingIdx >= 0) {
+    inMemoryFeedbacks[existingIdx] = {
+      ...inMemoryFeedbacks[existingIdx],
+      nota,
+      comentario: comentario ?? inMemoryFeedbacks[existingIdx].comentario,
+      check_in_confirmado: checkInConfirmado,
+    };
+    savedFeedback = { ...inMemoryFeedbacks[existingIdx], evento_titulo: ev.titulo };
+  } else {
+    const nextId =
+      inMemoryFeedbacks.length > 0
+        ? Math.max(...inMemoryFeedbacks.map((f) => f.id_feedback)) + 1
+        : 1;
+    const created = {
+      id_feedback: nextId,
+      id_evento: eventoId,
+      id_usuario: user.id_usuario,
+      nota,
+      comentario,
+      check_in_confirmado: checkInConfirmado,
+      created_at: new Date().toISOString(),
+    };
+    inMemoryFeedbacks.unshift(created);
+    savedFeedback = { ...created, evento_titulo: ev.titulo };
+  }
+
+  return {
+    feedback: savedFeedback,
+    xpBonusEarned: isFirstEvaluation ? XP_PER_FEEDBACK : 0,
+  };
 }

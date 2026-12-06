@@ -36,12 +36,12 @@ import {
   cancelEventInscription,
   createEvent,
   getEventInscriptionsForAttendance,
-  getGlobalRanking,
   getWorkspaceDataForUser,
   inscribeInEvent,
   issueCertificate,
   moderateCertificate,
   setOrToggleAttendance,
+  submitEventFeedback,
   toggleUserFavorite,
   updateEvent,
   validateCertificateCode,
@@ -347,10 +347,10 @@ apiRouter.patch('/profile', async (req: Request, res: Response) => {
       telefone: req.body?.telefone,
       materias: req.body?.materias,
       foto_perfil: req.body?.foto_perfil,
+      card_badges: req.body?.card_badges,
     });
-    const ranking = await getGlobalRanking();
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    return res.status(200).json({ success: true, user: updatedUser, ranking });
+    return res.status(200).json({ success: true, user: updatedUser });
   } catch (err: any) {
     return sendError(res, err, 'Erro ao atualizar perfil.');
   }
@@ -379,21 +379,6 @@ apiRouter.get('/workspace', async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, ...snapshot });
   } catch (err: any) {
     return sendError(res, err, 'Erro ao carregar dados do ambiente.');
-  }
-});
-
-apiRouter.get('/ranking', async (req: Request, res: Response) => {
-  try {
-    await requireAuthenticatedUser(req);
-    const ranking = await getGlobalRanking();
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    return res.status(200).json({
-      success: true,
-      ranking,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (err: any) {
-    return sendError(res, err, 'Erro ao carregar ranking global.');
   }
 });
 
@@ -484,6 +469,26 @@ apiRouter.get('/events/:id/inscriptions', async (req: Request, res: Response) =>
     return res.status(200).json({ success: true, ...result });
   } catch (err: any) {
     return sendError(res, err, 'Erro ao carregar inscritos do evento.');
+  }
+});
+
+apiRouter.post('/events/:id/feedback', async (req: Request, res: Response) => {
+  try {
+    const authUser = await requireAuthenticatedUser(req);
+    const eventoId = Number(req.params.id);
+    if (!Number.isFinite(eventoId)) {
+      return res.status(400).json({ success: false, message: 'ID de evento inválido.' });
+    }
+    const result = await submitEventFeedback(authUser, eventoId, {
+      nota: Number(req.body?.nota),
+      comentario: typeof req.body?.comentario === 'string' ? req.body.comentario : null,
+      check_in_confirmado:
+        typeof req.body?.check_in_confirmado === 'boolean' ? req.body.check_in_confirmado : true,
+    });
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.status(200).json({ success: true, ...result });
+  } catch (err: any) {
+    return sendError(res, err, 'Erro ao registrar avaliação do evento.');
   }
 });
 
@@ -627,7 +632,7 @@ apiRouter.patch('/admin/users', async (req: Request, res: Response) => {
   }
 });
 
-// 7. LDS.IA Intelligent Assistant (Gemini server-side proxy)
+// 7. Jarvis Intelligent Assistant (Gemini server-side proxy)
 apiRouter.post('/assistant', async (req: Request, res: Response) => {
   try {
     const authUser = await requireAuthenticatedUser(req);
@@ -637,7 +642,7 @@ apiRouter.post('/assistant', async (req: Request, res: Response) => {
         success: false,
         errorCode: 'RATE_LIMITED',
         retryAfterSeconds: rl.retryAfterSeconds,
-        message: `Muitas mensagens enviadas ao LDS.IA. Aguarde ${rl.retryAfterSeconds} segundos.`,
+        message: `Muitas mensagens enviadas ao Jarvis. Aguarde ${rl.retryAfterSeconds} segundos.`,
       });
     }
 
@@ -652,7 +657,7 @@ apiRouter.post('/assistant', async (req: Request, res: Response) => {
       ...result,
     });
   } catch (err: any) {
-    return sendError(res, err, 'Não foi possível processar sua solicitação no LDS.IA.');
+    return sendError(res, err, 'Não foi possível processar sua solicitação no Jarvis.');
   }
 });
 

@@ -1,60 +1,23 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { User, Check, AlertCircle, Camera, Loader2, Sun, Moon } from 'lucide-react';
-import { Certificado, Evento, Inscricao, LeaderboardEntry, Usuario } from '../../types';
+import { Usuario } from '../../types';
 import { useTheme } from '../../utils/theme';
-import { calculateUserGamification } from '../../utils/gamification';
-import { StudentCard } from '../gamification/StudentCard';
-import { GamificationHeroHeader } from '../gamification/GamificationHeroHeader';
-import { LeaderboardPodium } from '../gamification/LeaderboardPodium';
 
 interface ProfileViewProps {
   currentUser: Usuario;
   onUpdateProfile: (updates: Partial<Usuario>) => Promise<void> | void;
   onChangePassword?: (senhaAtual: string, novaSenha: string) => Promise<void>;
-  certificados?: Certificado[];
-  inscricoes?: Inscricao[];
-  eventos?: Evento[];
-  allUsers?: Usuario[];
-  ranking?: LeaderboardEntry[];
-  rankingUpdatedAt?: string | null;
-  onRefreshRanking?: () => Promise<void> | void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   currentUser,
   onUpdateProfile,
   onChangePassword,
-  certificados = [],
-  inscricoes = [],
-  eventos = [],
-  allUsers = [],
-  ranking = [],
-  rankingUpdatedAt = null,
-  onRefreshRanking,
 }) => {
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<'dados_pessoais' | 'alterar_senha' | 'aparencia'>(
     'dados_pessoais'
   );
-
-  const gamification = useMemo(
-    () =>
-      calculateUserGamification(
-        currentUser,
-        certificados,
-        inscricoes,
-        eventos,
-        allUsers,
-        ranking
-      ),
-    [currentUser, certificados, inscricoes, eventos, allUsers, ranking]
-  );
-
-  const scrollToProfilePodium = () => {
-    if (typeof document !== 'undefined') {
-      document.getElementById('podium-lideres-perfil')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   const [nome, setNome] = useState(currentUser.nome);
   const [email, setEmail] = useState(currentUser.email);
@@ -160,30 +123,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-6xl iv-fade-up">
+    <div className="space-y-6 max-w-4xl iv-fade-up">
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
           Configurações e Perfil
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Gerencie seus dados institucionais, segurança de acesso, tema visual e acompanhe seu desempenho, carta colecionável e posição no pódio.
+          Edite seus dados pessoais, matrícula, foto de perfil, credenciais de acesso e tema visual da interface.
         </p>
       </div>
 
-      {/* Cabeçalho Imersivo de Gamificação */}
-      <GamificationHeroHeader
-        user={currentUser}
-        gamification={gamification}
-        onOpenRanking={scrollToProfilePodium}
-      />
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Carta Colecionável de Perfil */}
-        <div className="xl:col-span-5">
-          <StudentCard user={currentUser} gamification={gamification} />
-        </div>
-
-        <div className="xl:col-span-7 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
+      <div className="bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 overflow-hidden">
         <div className="flex border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-6 pt-4 gap-4 sm:gap-8 overflow-x-auto">
           <button
             type="button"
@@ -494,19 +444,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
         )}
-      </div>
-      </div>
-
-      <div id="podium-lideres-perfil">
-        <LeaderboardPodium
-          ranking={ranking}
-          currentUserId={currentUser.id_usuario}
-          currentUserRank={gamification.rankGeral}
-          currentUser={currentUser}
-          gamification={gamification}
-          rankingUpdatedAt={rankingUpdatedAt}
-          onRefreshRanking={onRefreshRanking}
-        />
       </div>
     </div>
   );

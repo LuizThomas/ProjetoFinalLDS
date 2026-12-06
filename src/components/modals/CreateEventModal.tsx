@@ -1,6 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, CalendarPlus, CheckCircle2, AlertCircle, Trash2, Loader2 } from 'lucide-react';
-import { Evento, StatusEvento } from '../../types';
+import {
+  X,
+  Plus,
+  CalendarPlus,
+  CheckCircle2,
+  AlertCircle,
+  Trash2,
+  Loader2,
+  Sparkles,
+  Wand2,
+} from 'lucide-react';
+import { CategoriaEvento, Evento, StatusEvento, TipoEvento } from '../../types';
+import {
+  EVENT_THEMES,
+  EVENT_TYPES,
+  suggestCategoryForEventType,
+} from '../../utils/eventThemes';
+import {
+  buildEventScheduleText,
+  buildPersuasiveDescription,
+  generateEventCoverDataUrl,
+} from '../../utils/eventCoverGenerator';
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = Math.floor(1.4 * 1024 * 1024); // ~1.4 MB raw -> <= 2M chars base64
@@ -208,6 +228,20 @@ function validateEventTime(rawHorario: string, startDate: Date | null): string |
   return null;
 }
 
+export interface CreateEventPrefill {
+  titulo?: string;
+  local?: string;
+  data_formatada?: string;
+  horario_formatado?: string;
+  descricao?: string;
+  modalidade?: 'Presencial' | 'Online';
+  categoria?: CategoriaEvento;
+  tipo_evento?: TipoEvento;
+  carga_horaria?: number;
+  limite_vagas?: number;
+  banner_url?: string | null;
+}
+
 interface CreateEventModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -215,6 +249,7 @@ interface CreateEventModalProps {
     eventoData: Omit<Evento, 'id_evento' | 'created_at' | 'inscritos_count'>
   ) => Promise<void> | void;
   organizadorId: number;
+  prefillDraft?: CreateEventPrefill | null;
 }
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
@@ -222,6 +257,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onCreate,
   organizadorId,
+  prefillDraft,
 }) => {
   const [nome, setNome] = useState('');
   const [local, setLocal] = useState('');
@@ -230,7 +266,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [descricao, setDescricao] = useState('');
   const [status, setStatus] = useState<StatusEvento>('PUBLICADO');
   const [modalidade, setModalidade] = useState<'Presencial' | 'Online'>('Presencial');
+  const [tipoEvento, setTipoEvento] = useState<TipoEvento>('Palestra');
+  const [categoria, setCategoria] = useState<CategoriaEvento>('Ensino');
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [cargaHoraria, setCargaHoraria] = useState<number>(20);
+  const [limiteVagas, setLimiteVagas] = useState<number>(100);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
+  const [coverVariant, setCoverVariant] = useState(0);
   const [imageError, setImageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [nomeError, setNomeError] = useState<string | null>(null);
@@ -245,6 +287,30 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const dataInputRef = useRef<HTMLInputElement>(null);
   const horarioInputRef = useRef<HTMLInputElement>(null);
   const descricaoInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isOpen && prefillDraft) {
+      if (prefillDraft.titulo !== undefined) setNome(prefillDraft.titulo);
+      if (prefillDraft.local !== undefined) setLocal(prefillDraft.local);
+      if (prefillDraft.data_formatada !== undefined) setData(prefillDraft.data_formatada);
+      if (prefillDraft.horario_formatado !== undefined) setHorario(prefillDraft.horario_formatado);
+      if (prefillDraft.descricao !== undefined) setDescricao(prefillDraft.descricao);
+      if (prefillDraft.modalidade !== undefined) setModalidade(prefillDraft.modalidade);
+      if (prefillDraft.tipo_evento !== undefined) {
+        setTipoEvento(prefillDraft.tipo_evento);
+        if (!prefillDraft.categoria) {
+          setCategoria(suggestCategoryForEventType(prefillDraft.tipo_evento));
+        }
+      }
+      if (prefillDraft.categoria !== undefined) {
+        setCategoria(prefillDraft.categoria);
+        setCategoryTouched(true);
+      }
+      if (prefillDraft.carga_horaria !== undefined) setCargaHoraria(prefillDraft.carga_horaria);
+      if (prefillDraft.limite_vagas !== undefined) setLimiteVagas(prefillDraft.limite_vagas);
+      if (prefillDraft.banner_url !== undefined) setBannerUrl(prefillDraft.banner_url);
+    }
+  }, [isOpen, prefillDraft]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -380,6 +446,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         status,
         local: local.trim(),
         modalidade,
+        categoria,
+        tipo_evento: tipoEvento,
+        carga_horaria: Math.max(1, Math.min(200, Number(cargaHoraria) || 20)),
+        limite_vagas: Math.max(5, Math.min(5000, Number(limiteVagas) || 100)),
         data_formatada: data.trim() || '20 a 22 de Outubro de 2026',
         horario_formatado: horario.trim() || '08:00h - 18:00h',
       });
@@ -389,6 +459,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setData('');
       setHorario('');
       setDescricao('');
+      setTipoEvento('Palestra');
+      setCategoria('Ensino');
+      setCategoryTouched(false);
+      setCargaHoraria(20);
+      setLimiteVagas(100);
       setBannerUrl(null);
       setImageError(null);
       setFormError(null);
@@ -451,7 +526,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-event-modal-title"
+    >
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 iv-zenith-card rounded-2xl sm:rounded-3xl shadow-2xl shadow-slate-950/30 dark:shadow-black/75 iv-modal-in my-auto">
         <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100/80 dark:border-white/10 bg-emerald-50/50 dark:bg-emerald-950/40 rounded-t-2xl sm:rounded-t-3xl">
           <div className="flex items-center gap-3">
@@ -459,7 +539,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <CalendarPlus className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight tracking-tight">
+              <h2
+                id="create-event-modal-title"
+                className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-tight tracking-tight"
+              >
                 Criar Novo Evento
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -507,7 +590,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 }`}
               >
                 {bannerUrl ? (
-                  <img src={bannerUrl} alt="Preview" className="w-full h-full object-cover" />
+                  <img
+                    src={bannerUrl}
+                    alt="Pré-visualização do banner do evento"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 px-4 text-center">
                     <Plus className="w-10 h-10 stroke-[1.5] mb-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
@@ -526,6 +613,34 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   className="hidden"
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const nextVariant = coverVariant + 1;
+                  setCoverVariant(nextVariant);
+                  const generated = generateEventCoverDataUrl({
+                    titulo: nome.trim() || 'Evento Acadêmico IFCE',
+                    tipoEvento,
+                    categoria,
+                    cargaHoraria,
+                    modalidade,
+                    variant: nextVariant,
+                  });
+                  if (generated) {
+                    setImageError(null);
+                    setBannerUrl(generated);
+                  }
+                }}
+                className="mt-2.5 w-full py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{bannerUrl ? 'Gerar Outro Estilo de Capa' : 'Gerar Capa Temática'}</span>
+              </button>
+
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                Direitos autorais: envie apenas artes próprias, licenciadas ou geradas pela plataforma.
+              </p>
 
               {imageError && (
                 <div className="mt-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-start gap-2 leading-snug">
@@ -654,6 +769,112 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </div>
             </div>
 
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Tipo do Evento (Personalização Visual)
+                </label>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${EVENT_THEMES[tipoEvento].badgeClass}`}
+                >
+                  {React.createElement(EVENT_THEMES[tipoEvento].icon, { className: 'w-3 h-3' })}
+                  <span>{tipoEvento}</span>
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {EVENT_TYPES.map((tipoOpt) => {
+                  const cfg = EVENT_THEMES[tipoOpt];
+                  const Icon = cfg.icon;
+                  const active = tipoEvento === tipoOpt;
+                  return (
+                    <button
+                      key={tipoOpt}
+                      type="button"
+                      onClick={() => {
+                        setTipoEvento(tipoOpt);
+                        if (!categoryTouched) {
+                          setCategoria(suggestCategoryForEventType(tipoOpt));
+                        }
+                      }}
+                      className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 min-h-[42px] ${
+                        active
+                          ? `${cfg.badgeClass} shadow-xs ring-1 ring-current/30 font-bold`
+                          : 'bg-white/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${cfg.iconBoxClass}`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="text-[11px] leading-tight line-clamp-2">{cfg.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label
+                  htmlFor="create-event-categoria"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Categoria Acadêmica
+                </label>
+                <select
+                  id="create-event-categoria"
+                  value={categoria}
+                  onChange={(e) => {
+                    setCategoryTouched(true);
+                    setCategoria(e.target.value as CategoriaEvento);
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                >
+                  <option value="Ensino">Ensino</option>
+                  <option value="Pesquisa">Pesquisa</option>
+                  <option value="Extensão">Extensão</option>
+                  <option value="Workshop">Workshop</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-event-carga"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Carga Horária (h)
+                </label>
+                <input
+                  id="create-event-carga"
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={cargaHoraria}
+                  onChange={(e) => setCargaHoraria(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="create-event-vagas"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Limite de Vagas
+                </label>
+                <input
+                  id="create-event-vagas"
+                  type="number"
+                  min={5}
+                  max={5000}
+                  value={limiteVagas}
+                  onChange={(e) => setLimiteVagas(Math.max(5, Math.min(5000, Number(e.target.value) || 5)))}
+                  className="w-full px-4 py-2.5 bg-white/90 dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-mono text-sm text-slate-900 dark:text-slate-100 outline-none transition-all min-h-[44px]"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label
@@ -727,12 +948,53 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             </div>
 
             <div>
-              <label
-                htmlFor="create-event-descricao"
-                className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
-              >
-                Descrição e Programação
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="create-event-descricao"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300"
+                >
+                  Descrição e Programação
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextDesc = buildPersuasiveDescription({
+                        titulo: nome.trim() || 'Evento Acadêmico IFCE',
+                        tipoEvento,
+                        categoria,
+                        cargaHoraria,
+                        modalidade,
+                        local: local.trim() || undefined,
+                      });
+                      handleDescricaoChange(nextDesc);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>Gerar Descrição</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const schedule = buildEventScheduleText({
+                        titulo: nome.trim() || 'Evento IFCE',
+                        tipoEvento,
+                        cargaHoraria,
+                        horario: horario.trim() || undefined,
+                      });
+                      const combined = descricao.trim()
+                        ? `${descricao.trim()}\n\n${schedule}`
+                        : schedule;
+                      handleDescricaoChange(combined);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>+ Cronograma</span>
+                  </button>
+                </div>
+              </div>
               <textarea
                 ref={descricaoInputRef}
                 id="create-event-descricao"

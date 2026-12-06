@@ -61,21 +61,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
 
-  // Resend / Simulated verification inline state
+  // Resend & inline OTP verification state
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isResending, setIsResending] = useState(false);
   const [resendResult, setResendResult] = useState<{
     type: 'success' | 'error';
     message: string;
-    verificationMode?: 'simulated';
-    simulatedVerification?: {
-      code: string;
-      token: string;
-      expiresAt: string;
-      notice: string;
-    };
     previewUrl?: string;
-    provider?: 'smtp' | 'resend' | 'ethereal_test' | 'simulated';
+    provider?: 'smtp' | 'resend' | 'ethereal_test' | 'console_dev';
   } | null>(null);
 
   useEffect(() => {
@@ -169,7 +162,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
     setIsCreatingAdmin(true);
 
     try {
-      const response = await fetch('/api/auth/bootstrap-admin', {
+      const response = await fetch('/api/auth/setup-admin', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -180,20 +173,23 @@ export const LoginView: React.FC<LoginViewProps> = ({
           nome: adminNome.trim(),
           email: adminEmail.trim().toLowerCase(),
           senha: adminSenha,
-          matricula: adminMatricula.trim(),
+          matricula: adminMatricula.trim() || 'ADM-001',
         }),
       });
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
-        setAdminSetupError(data.message || 'Não foi possível criar o administrador inicial.');
+        setAdminSetupError(
+          data.message || 'Não foi possível criar o administrador inicial. Verifique os campos.'
+        );
+        setIsCreatingAdmin(false);
         return;
       }
 
       onAdminSetupComplete?.();
       onAuthSuccess(data.user, data.token);
     } catch {
-      setAdminSetupError('Erro de comunicação com o servidor ao configurar administrador.');
+      setAdminSetupError('Erro de conexão ao configurar administrador inicial.');
     } finally {
       setIsCreatingAdmin(false);
     }
@@ -237,33 +233,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
   };
 
-  const handleConfirmSimulatedToken = async (token: string) => {
-    if (!token || isVerifyingOtp) return;
-    setIsVerifyingOtp(true);
-    setOtpError(null);
-    try {
-      const response = await fetch('/api/auth/verify-email', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({ token }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.ok && data.success && data.token && data.user) {
-        onAuthSuccess(data.user, data.token);
-        return;
-      }
-      setOtpError(data.message || 'Não foi possível concluir a verificação simulada.');
-    } catch {
-      setOtpError('Erro de conexão ao concluir verificação simulada.');
-    } finally {
-      setIsVerifyingOtp(false);
-    }
-  };
-
   const handleResendEmail = async () => {
     const target = errorInfo?.unverifiedEmail;
     if (!target || resendCooldown > 0 || isResending) return;
@@ -285,12 +254,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.success) {
-        setResendCooldown(10);
+        setResendCooldown(60);
         setResendResult({
           type: 'success',
           message: data.message,
-          verificationMode: data.verificationMode,
-          simulatedVerification: data.simulatedVerification,
           previewUrl: data.emailPreviewUrl,
           provider: data.emailProvider,
         });
@@ -298,13 +265,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
         if (data.retryAfterSeconds) setResendCooldown(Number(data.retryAfterSeconds));
         setResendResult({
           type: 'error',
-          message: data.message || 'Não foi possível gerar verificação simulada.',
+          message: data.message || 'Não foi possível reenviar o e-mail de confirmação.',
         });
       }
     } catch {
       setResendResult({
         type: 'error',
-        message: 'Erro de conexão ao gerar verificação simulada.',
+        message: 'Erro de conexão ao reenviar o e-mail de confirmação.',
       });
     } finally {
       setIsResending(false);
@@ -346,7 +313,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
         {/* Right Side: Initial Admin Setup OR Login Card */}
         <div className="w-full max-w-md mx-auto">
-          <div className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-6 sm:p-9">
+          <div className="bg-white/85 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 iv-zenith-card shadow-xl p-6 sm:p-9">
             {needsAdminSetup ? (
               <div>
                 <div className="flex items-center gap-2.5 mb-3">
@@ -358,7 +325,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       Configuração Inicial
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Cadastre a primeira conta de Administrador no banco de dados.
+                      Cadastre o primeiro Administrador no banco de dados.
                     </p>
                   </div>
                 </div>
@@ -369,12 +336,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </div>
                 )}
 
-                <form onSubmit={handleCreateInitialAdmin} className="space-y-3.5 mt-4">
+                <form onSubmit={handleCreateInitialAdmin} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="admin-setup-nome"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
                       Nome completo do Administrador
                     </label>
                     <input
+                      id="admin-setup-nome"
                       type="text"
                       value={adminNome}
                       onChange={(e) => setAdminNome(e.target.value)}
@@ -384,10 +355,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="admin-setup-email"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
                       E-mail institucional
                     </label>
                     <input
+                      id="admin-setup-email"
                       type="email"
                       value={adminEmail}
                       onChange={(e) => setAdminEmail(e.target.value)}
@@ -397,21 +372,29 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="admin-setup-siape"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
                       Registro / SIAPE
                     </label>
                     <input
+                      id="admin-setup-siape"
                       type="text"
                       value={adminMatricula}
                       onChange={(e) => setAdminMatricula(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none min-h-[42px]"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 text-sm text-slate-900 dark:text-slate-100 outline-none font-mono min-h-[42px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="admin-setup-senha"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
                       Senha forte (mínimo 8 caracteres)
                     </label>
                     <input
+                      id="admin-setup-senha"
                       type="password"
                       value={adminSenha}
                       onChange={(e) => setAdminSenha(e.target.value)}
@@ -475,7 +458,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       <div className="leading-relaxed">
                         <p className="font-bold mb-0.5">
                           {errorInfo.code === 'EMAIL_NOT_VERIFIED'
-                            ? 'Verificação Simulada Pendente'
+                            ? 'E-mail ainda não confirmado'
                             : errorInfo.code === 'PROFESSOR_PENDING'
                             ? 'Solicitação em Análise (Aguardando Aprovação)'
                             : errorInfo.code === 'ACCOUNT_REJECTED'
@@ -487,14 +470,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     </div>
 
                     {errorInfo.unverifiedEmail && (
-                      <div className="pt-2.5 border-t border-sky-200/80 dark:border-sky-800 space-y-2.5">
+                      <div className="pt-2.5 border-t border-sky-200/80 dark:border-sky-800/80 space-y-2.5">
                         <div className="space-y-1.5">
                           <label
                             htmlFor="login-otp-code"
                             className="block text-[11px] font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1"
                           >
                             <KeyRound className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
-                            <span>Confirmar com código simulado de 6 dígitos:</span>
+                            <span>Confirmar com código de 6 dígitos enviado por e-mail:</span>
                           </label>
                           <div className="flex gap-2">
                             <input
@@ -509,13 +492,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                               }}
                               placeholder="000000"
                               disabled={isVerifyingOtp}
-                              className="flex-1 px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-800 text-center font-mono text-sm font-extrabold tracking-[0.25em] text-slate-900 dark:text-slate-100 outline-none focus:border-sky-600 min-h-[38px]"
+                              className="flex-1 px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-800 text-center font-mono text-sm font-extrabold tracking-[0.25em] text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 min-h-[38px]"
                             />
                             <button
                               type="button"
                               onClick={handleConfirmOtp}
                               disabled={isVerifyingOtp || otpCode.length < 6}
-                              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50 min-h-[38px] whitespace-nowrap"
+                              className="px-3.5 py-2 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50 min-h-[38px] whitespace-nowrap"
                             >
                               {isVerifyingOtp ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -536,7 +519,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           type="button"
                           onClick={handleResendEmail}
                           disabled={resendCooldown > 0 || isResending}
-                          className="w-full py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[38px]"
+                          className="w-full py-2 px-3 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed min-h-[38px]"
                         >
                           {isResending ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -545,8 +528,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           )}
                           <span>
                             {resendCooldown > 0
-                              ? `Gerar novo código em ${resendCooldown}s`
-                              : 'Gerar Verificação Simulada (Demonstração)'}
+                              ? `Reenviar e-mail em ${resendCooldown}s`
+                              : 'Reenviar e-mail de confirmação'}
                           </span>
                         </button>
 
@@ -554,43 +537,19 @@ export const LoginView: React.FC<LoginViewProps> = ({
                           <div
                             className={`p-3 rounded-lg text-[11px] font-semibold space-y-2 ${
                               resendResult.type === 'success'
-                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                                : 'bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800'
                             }`}
                           >
                             <p>{resendResult.message}</p>
-                            {resendResult.simulatedVerification && (
-                              <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200 dark:border-emerald-800 space-y-2 text-slate-800 dark:text-slate-100">
-                                <p className="text-[10px] text-slate-600 dark:text-slate-400 font-normal">
-                                  {resendResult.simulatedVerification.notice}
-                                </p>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-mono text-sm font-extrabold tracking-[0.2em]">
-                                    {resendResult.simulatedVerification.code}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    disabled={isVerifyingOtp}
-                                    onClick={() =>
-                                      handleConfirmSimulatedToken(
-                                        resendResult.simulatedVerification!.token
-                                      )
-                                    }
-                                    className="px-3 py-1.5 bg-[#16a34a] hover:bg-[#15803d] text-white text-[11px] font-bold rounded-lg cursor-pointer"
-                                  >
-                                    Concluir Simulação Agora
-                                  </button>
-                                </div>
-                              </div>
-                            )}
                             {resendResult.previewUrl && (
                               <a
                                 href={resendResult.previewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-bold underline text-emerald-800 dark:text-emerald-300"
+                                className="inline-flex items-center gap-1 font-bold underline"
                               >
-                                <span>Abrir caixa de testes</span>
+                                <span>Abrir caixa de testes (Ethereal)</span>
                                 <ExternalLink className="w-3 h-3" />
                               </a>
                             )}
@@ -603,10 +562,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="login-email"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
                       E-mail
                     </label>
                     <input
+                      id="login-email"
                       type="email"
                       value={email}
                       onChange={(e) => {
@@ -615,17 +578,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       }}
                       placeholder="exemplo@ifce.edu.br"
                       disabled={isLoading}
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-800 dark:text-slate-100 outline-none transition-all font-medium min-h-[44px]"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-800 dark:text-slate-100 outline-none transition-all shadow-2xs font-medium min-h-[42px]"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label
+                      htmlFor="login-password"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
                       Senha
                     </label>
                     <div className="relative">
                       <input
+                        id="login-password"
                         type={showPassword ? 'text' : 'password'}
                         value={senha}
                         onChange={(e) => {
@@ -634,13 +601,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         }}
                         placeholder="••••••••"
                         disabled={isLoading}
-                        className="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-800 dark:text-slate-100 outline-none transition-all font-medium min-h-[44px]"
+                        className="w-full pl-4 pr-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-sm text-slate-800 dark:text-slate-100 outline-none transition-all shadow-2xs font-medium min-h-[42px]"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                         aria-label="Mostrar ou ocultar senha"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -648,20 +615,20 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="text-right pt-0.5">
+                  <div className="flex items-center justify-end">
                     <button
                       type="button"
                       onClick={onGoToForgotPassword}
-                      className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 font-medium cursor-pointer"
+                      className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold transition-colors cursor-pointer"
                     >
-                      Esqueceu sua senha?
+                      Esqueceu a senha?
                     </button>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-bold rounded-xl shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-70 disabled:hover:scale-100"
+                    className="w-full py-3 bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-bold rounded-xl shadow-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-75 disabled:hover:scale-100"
                   >
                     {isLoading ? (
                       <>
@@ -674,26 +641,25 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </button>
                 </form>
 
-                <div className="mt-5 text-center text-xs">
+                <div className="mt-6 text-center text-xs">
                   <p className="text-slate-600 dark:text-slate-400 font-medium">
                     Não tem uma conta?{' '}
                     <button
                       type="button"
                       onClick={onGoToRegister}
-                      className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline transition-colors cursor-pointer"
                     >
-                      Cadastre-se
+                      Cadastre-se grátis
                     </button>
                   </p>
                 </div>
 
-                {/* Quick Demo Access Bar */}
                 {demoMode && (
-                  <div className="mt-7 pt-5 border-t border-slate-100 dark:border-slate-800">
-                    <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider text-center mb-3">
-                      Acesso Rápido (Demonstração Local)
+                  <div className="mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 text-center">
+                      Acesso Rápido (Modo Demonstração)
                     </p>
-                    <div className="grid grid-cols-2 gap-2 mb-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         disabled={isLoading}
